@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+    .box-c1 {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      border-color: var(--chart-1);
+    }
+    .box-warn {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-color: var(--warning);
+    }
+    .box-err {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: var(--error);
+    }
+    .box-ok {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      border-color: var(--success);
+    }
+    input[type="number"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Top compact 3-tab switcher -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <span class="text-xs text-[var(--muted-foreground)] shrink-0">中国口岸清关实战工具</span>
+    </div>
+
+    <!-- Panel 1: Customs Tax & Late Declaration Fee Calculator -->
+    <div id="panel-tax" class="space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-bold">进口复合税费 & 滞报金试算（增值税含关税基数！）</span>
+        <span class="text-[var(--muted-foreground)]">公式：增值税 = (完税价 + 关税) × 13%</span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">CIF 完税价 (万元)</span>
+          <input id="in-cif" type="number" value="100" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">关税税率 (%)</span>
+          <input id="in-duty" type="number" value="10" min="0" max="100" step="0.5" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">增值税率 (%)</span>
+          <input id="in-vat" type="number" value="13" min="0" max="20" step="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">超14天滞报 (天)</span>
+          <input id="in-late" type="number" value="0" min="0" max="90" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">进口关税（不可抵扣）</div>
+          <div id="out-duty" class="text-sm font-mono font-bold mt-0.5 text-[var(--warning)]"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">进口增值税（可抵进项）</div>
+          <div id="out-vat" class="text-sm font-mono font-bold mt-0.5 text-[var(--chart-1)]"></div>
+        </div>
+        <div class="rounded-md border box-warn p-2">
+          <div class="text-[var(--muted-foreground)]">清关当场掏现金</div>
+          <div id="out-total" class="text-sm font-mono font-bold mt-0.5"></div>
+        </div>
+        <div id="out-late-box" class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">综合税率 / 滞报金</div>
+          <div id="out-rate" class="text-sm font-mono font-bold mt-0.5"></div>
+        </div>
+      </div>
+
+      <div id="out-note" class="pt-1 border-t border-[var(--card-border)] text-[var(--foreground)]"></div>
+    </div>
+
+    <!-- Panel 2: Docs & Regulatory Codes -->
+    <div id="panel-docs" class="hidden space-y-2.5 text-xs">
+      <div class="text-sm font-bold">报关单证链与 4 大高频「监管条件字母」（发货前必查！）</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold text-sm">L · 3C 强制认证</div>
+          <div>民用商品入境验证，须提供 3C 证 / 免办证明 / 目录外鉴定。</div>
+        </div>
+        <div class="rounded-md border box-warn p-2 space-y-1">
+          <div class="font-bold text-sm">A · 入境法检（商检）</div>
+          <div>法定商检，到港或目的地须接受海关品质、安全、标签抽查。</div>
+        </div>
+        <div class="rounded-md border box-c1 p-2 space-y-1">
+          <div class="font-bold text-sm">O · 机电自动许可证</div>
+          <div>特定机电设备需在商务部系统网申「O 证」（提前 1~2 周，免费）。</div>
+        </div>
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold text-sm">3 · 两用物项许可</div>
+          <div>含加密模块/高精度传感器/特种材料，无证严禁发运！</div>
+        </div>
+      </div>
+      <div class="pt-1.5 border-t border-[var(--card-border)] grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div><span class="font-semibold text-[var(--chart-1)]">基础 5 件套：</span>合同 + 商业发票(CI) + 装箱单(PL) + 提单/空运单 + 完整申报要素（品牌/型号/原理/功率）。</div>
+        <div><span class="font-semibold text-[var(--error)]">2 大隐形杀手：</span>① 实木包装须印 <b>IPPC 熏蒸标</b>；② 二手/用过设备属「旧机电」，须办 <b>装运前检验(CCIC)</b> 否则退运！</div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Customs Hold 4-Step Emergency SOP -->
+    <div id="panel-sop" class="hidden space-y-2.5 text-xs">
+      <div class="text-sm font-bold">口岸被查验 / 卡关时，PM 黄金 24 小时止血 SOP</div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div class="rounded-md border box-c1 p-2 space-y-1">
+          <div class="font-bold">第 1 步（1h内）</div>
+          <div class="font-semibold text-[var(--chart-1)]">锁定准确卡点</div>
+          <div>向报关行要海关《查验通知单》或《价格质疑通知书》，分清是审价、归类、缺证还是实物不符。</div>
+        </div>
+        <div class="rounded-md border box-warn p-2 space-y-1">
+          <div class="font-bold">第 2 步（24h内）</div>
+          <div class="font-semibold text-[var(--warning)]">切段止血滞箱费</div>
+          <div>预计卡超 5 天？审价/归类争议立刻申请<b>税款担保放行</b>；缺证件立刻申请<b>转保税仓还空箱</b>！</div>
+        </div>
+        <div class="rounded-md border box-ok p-2 space-y-1">
+          <div class="font-bold">第 3 步（举证）</div>
+          <div class="font-semibold text-[var(--success)]">精准提交证据链</div>
+          <div>审价交原厂报价+付汇水单；归类交技术手册+工作原理图；切忌让报关员临场瞎编口径！</div>
+        </div>
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold">第 4 步（保信用）</div>
+          <div class="font-semibold text-[var(--error)]">防降级保 AEO</div>
+          <div>确有漏报备件或错报，由关务合规走书面说明/主动披露，避免行政处罚导致企业海关信用降级。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TABS = [
+      { id: "tax",  label: "① 税费与滞报金计算器" },
+      { id: "docs", label: "② 单证链与监管码(L/A/O/3)" },
+      { id: "sop",  label: "③ 查验卡关止血 SOP" }
+    ];
+    let activeTab = "tax";
+
+    function renderTabs() {
+      const el = document.getElementById("tabs");
+      el.innerHTML = TABS.map(t => `
+        <button data-tab="${t.id}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t.id === activeTab ? 'pill-active' : 'pill-idle'}">
+          ${t.label}
+        </button>
+      `).join("");
+      el.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          activeTab = b.dataset.tab;
+          TABS.forEach(t => document.getElementById("panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        };
+      });
+    }
+
+    function calcTax() {
+      const cif = Math.max(0, Number(document.getElementById("in-cif").value) || 0);
+      const dutyRate = Math.max(0, Number(document.getElementById("in-duty").value) || 0) / 100;
+      const vatRate = Math.max(0, Number(document.getElementById("in-vat").value) || 0) / 100;
+      const lateDays = Math.max(0, Number(document.getElementById("in-late").value) || 0);
+
+      const duty = cif * dutyRate;
+      const vat = (cif + duty) * vatRate;
+      const total = duty + vat;
+      const effRate = cif > 0 ? (total / cif) * 100 : 0;
+      const lateFee = cif * 0.0005 * lateDays; // 0.05% per day in 万元
+
+      document.getElementById("out-duty").textContent = duty.toFixed(2) + " 万元";
+      document.getElementById("out-vat").textContent = vat.toFixed(2) + " 万元";
+      document.getElementById("out-total").textContent = total.toFixed(2) + " 万元";
+      document.getElementById("out-rate").textContent = effRate.toFixed(2) + "% " + (lateDays > 0 ? ("/ 罚 " + (lateFee * 10000).toFixed(0) + "元") : "/ 无滞报");
+      document.getElementById("out-late-box").className = "rounded-md border p-2 " + (lateDays > 0 ? "box-err" : "border-[var(--card-border)]");
+
+      const ftaSave = duty + duty * vatRate;
+      document.getElementById("out-note").innerHTML = dutyRate > 0
+        ? `<span class="font-semibold text-[var(--success)]">💡 省钱视角：</span>若能申领 <b>FTA 优惠原产地证（如 RCEP/中韩/中瑞/中澳）</b>把关税降至 0%，不仅省下 <b>${duty.toFixed(2)} 万</b>关税，还少掏 <b>${(duty * vatRate).toFixed(2)} 万</b>连带增值税现金（合计少占现金 <b>${ftaSave.toFixed(2)} 万</b>）！`
+        : `<span class="font-semibold text-[var(--chart-1)]">📌 提示：</span>当前 0% 关税，清关仍需现金缴纳 <b>${vat.toFixed(2)} 万</b> 进口增值税；务必警惕合同外「绑定购买的软件授权费/特许权使用费」漏报被海关 3 年稽查追税！`;
+    }
+
+    ["in-cif","in-duty","in-vat","in-late"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcTax);
+    });
+
+    renderTabs();
+    calcTax();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

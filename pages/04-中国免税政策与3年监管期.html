@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+    .tag-free {
+      background: color-mix(in srgb, var(--success) 16%, transparent);
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .tag-pay {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+    .tag-hold {
+      background: color-mix(in srgb, var(--chart-1) 16%, transparent);
+      border-color: var(--chart-1);
+      color: var(--chart-1);
+    }
+    .tag-danger {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: var(--error);
+      color: var(--error);
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Top compact selector -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <span class="text-xs text-[var(--muted-foreground)] shrink-0">核心原则：先拿免表，再报关</span>
+    </div>
+
+    <!-- Title + 4 Key Metric Cards -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span id="p-title" class="text-sm font-bold tracking-tight"></span>
+      <span id="p-lead" class="text-xs font-mono font-semibold text-[var(--warning)]"></span>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+      <div class="rounded-md border border-[var(--card-border)] p-2">
+        <div class="text-[var(--muted-foreground)]">进口关税</div>
+        <div id="m-duty" class="mt-1 font-bold"></div>
+      </div>
+      <div class="rounded-md border border-[var(--card-border)] p-2">
+        <div class="text-[var(--muted-foreground)]">13% 进口增值税</div>
+        <div id="m-vat" class="mt-1 font-bold"></div>
+      </div>
+      <div class="rounded-md border border-[var(--card-border)] p-2">
+        <div class="text-[var(--muted-foreground)]">海关监管年限</div>
+        <div id="m-years" class="mt-1 font-bold"></div>
+      </div>
+      <div class="rounded-md border border-[var(--card-border)] p-2">
+        <div class="text-[var(--muted-foreground)]">关键凭证</div>
+        <div id="m-doc" class="mt-1 font-bold truncate"></div>
+      </div>
+    </div>
+
+    <!-- PM Practical Details -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)] text-xs">
+      <div class="space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-1)] shrink-0">🎯 适用对象：</span>
+          <span id="f-who"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-2)] shrink-0">💸 现金流真相：</span>
+          <span id="f-cash"></span>
+        </div>
+      </div>
+      <div class="pl-0 sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--error)] shrink-0">🚨 高频红线：</span>
+          <span id="f-trap"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--success)] shrink-0">🔧 PM应对：</span>
+          <span id="f-fix"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      ENC: {
+        label: "① 鼓励类项目免税",
+        title: "国家鼓励发展内外资项目进口自用设备",
+        lead: "前置周期：4~8 周",
+        duty:  { text: "✓ 免征关税", cls: "text-[var(--success)]" },
+        vat:   { text: "⚠️ 照常征收 13%", cls: "text-[var(--warning)]" },
+        years: { text: "🔒 机器设备 3 年", cls: "text-[var(--error)]" },
+        doc:   { text: "项目确认书 + 免表", cls: "text-[var(--foreground)]" },
+        who:   "符合《鼓励外商投资目录》或《产业结构调整鼓励类》的新建/技改项目，在投资总额内进口自用设备（且不在《不予免税目录》内）。",
+        cash:  "只免关税、不免增值税！清关时仍需现金缴纳 13% 进口增值税（一般纳税人可后续作进项税抵扣），PM 做资金计划切忌漏算这 13%！",
+        trap:  "① 落入《不予免税目录》（如通用设备）被拒免；② 3 年监管期内擅自挪到外地分厂、出租或抵押融资被稽查补税罚款。",
+        fix:   "立项阶段先查不予免税目录；签 DAP/FOB 由项目主体清关（绝不签 DDP）；建立 3 年监管设备台账并按时提交年度报告。"
+      },
+      RD: {
+        label: "② 科教/研发双免",
+        title: "科技创新 / 高校科研院所 / 研发中心免税",
+        lead: "前置周期：4~6 周",
+        duty:  { text: "✓ 免征关税", cls: "text-[var(--success)]" },
+        vat:   { text: "✓ 免征 13% 增值税", cls: "text-[var(--success)]" },
+        years: { text: "🔒 机器设备 3 年", cls: "text-[var(--error)]" },
+        doc:   { text: "研发资格认定 + 免表", cls: "text-[var(--foreground)]" },
+        who:   "高校、科研院所、国家/省级企业技术中心、符合条件的外资研发中心等进口国内不能生产（或性能不满足）的科研与教学仪器设备。",
+        cash:  "真正的「关税 + 增值税双免」，直接省下 15%~25%+ 现金支出，但审批口径比鼓励类更严，要求严格匹配研发用途清单。",
+        trap:  "把研发免税进口的高端仪器/测试台架直接拉去「商业量产线」生产卖货——一旦被海关下厂核查，定性挪作他用全额补税+重罚！",
+        fix:   "物理隔离研发实验室与量产车间；在设备铭牌旁张贴「海关减免税监管设备」标识牌，严防产线人员私自借调。"
+      },
+      BOND: {
+        label: "③ 综保区/保税政策",
+        title: "综合保税区 / 保税仓 / 加工贸易（不是永久免税！）",
+        lead: "入区 1~3 天（灵活缓冲）",
+        duty:  { text: "⏳ 区内暂缓（出区补缴）", cls: "text-[var(--chart-1)]" },
+        vat:   { text: "⏳ 区内暂缓（出区补缴）", cls: "text-[var(--chart-1)]" },
+        years: { text: "按进区账册全程监管", cls: "text-[var(--chart-1)]" },
+        doc:   { text: "保税核注清单 / 账册", cls: "text-[var(--foreground)]" },
+        who:   "区内企业自用生产设备（享区免税），或国内买方暂存进口货物、加工复出口（进料/来料加工）、分批清关缓冲。",
+        cash:  "「保税 ≠ 免税」！货物存保税仓期间不交税、省资金占用；但只要最终「出区进入国内非保税市场」，出区瞬间全额交关税+增值税+查 3C！",
+        trap:  "很多 PM 误以为“走保税区进口就能免税”，签完低价合同货进保税仓后才发现出区还要交 20% 税，直接把项目利润干穿！",
+        fix:   "把保税区当成「应急避风港」用：免表或 3C 还没批下来但货已到港时，立刻先转保税仓停掉船公司高额滞箱费，批证后再出区清关。"
+      },
+      EMG: {
+        label: "④ 暂进 ATA / 税款担保",
+        title: "短期借测暂进（ATA） & 免表未批时的担保放行",
+        lead: "应急办理：3~7 工作日",
+        duty:  { text: "🛡️ 押金/保函暂免", cls: "text-[var(--chart-1)]" },
+        vat:   { text: "🛡️ 押金/保函暂免", cls: "text-[var(--chart-1)]" },
+        years: { text: "⏱️ 暂进限 6 个月内复出", cls: "text-[var(--warning)]" },
+        doc:   { text: "ATA单证册 / 税款保函", cls: "text-[var(--foreground)]" },
+        who:   "① 短期展会/借测样机/海外工程师随身调试工具（走 ATA 或暂时进出境）；② 免表已递交海关受理、但货提前到港急需提货（走担保放行）。",
+        cash:  "不直接产生永久税费，但需占用银行税款保函或现金保证金；只要按期复运出境（ATA）或补交免表核销（担保），资金全额退回。",
+        trap:  "① 货到港没拿免表就心急「先交税放行」，事后想退税几乎不可能！② ATA 暂进设备忘了 6 个月期限未申请延期也未复运出境，直接罚没补税！",
+        fix:   "免表在审时坚决不走一般贸易交税！用「税款担保放行」或「转保税仓」两条腿保住免税资格；ATA 进境当天在日历设 T-30 天复出提醒。"
+      }
+    };
+
+    let active = "ENC";
+
+    function render() {
+      const pillsEl = document.getElementById("pills");
+      pillsEl.innerHTML = Object.keys(MODES).map(k => `
+        <button data-key="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k === active ? 'pill-active' : 'pill-idle'}">
+          ${MODES[k].label}
+        </button>
+      `).join("");
+
+      pillsEl.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { active = btn.dataset.key; render(); };
+      });
+
+      const d = MODES[active];
+      document.getElementById("p-title").textContent = d.title;
+      document.getElementById("p-lead").textContent = d.lead;
+
+      const setM = (id, obj) => {
+        const el = document.getElementById(id);
+        el.textContent = obj.text;
+        el.className = `mt-1 font-bold ${obj.cls}`;
+      };
+      setM("m-duty", d.duty);
+      setM("m-vat", d.vat);
+      setM("m-years", d.years);
+      setM("m-doc", d.doc);
+
+      document.getElementById("f-who").textContent = d.who;
+      document.getElementById("f-cash").textContent = d.cash;
+      document.getElementById("f-trap").textContent = d.trap;
+      document.getElementById("f-fix").textContent = d.fix;
+    }
+
+    render();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

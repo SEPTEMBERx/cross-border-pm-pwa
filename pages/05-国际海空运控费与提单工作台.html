@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+    .box-c1 {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      border-color: var(--chart-1);
+    }
+    .box-warn {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-color: var(--warning);
+    }
+    .box-err {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: var(--error);
+    }
+    .box-ok {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      border-color: var(--success);
+    }
+    input[type="number"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Top compact 4-tab bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <span class="text-xs text-[var(--muted-foreground)] shrink-0">点击切换实战工具</span>
+    </div>
+
+    <!-- Panel 1: Air Freight Volumetric Weight Calculator -->
+    <div id="panel-vol" class="space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-bold">空运泡重比计费试算（计费重 = max(实重, 体积重)）</span>
+        <div class="flex items-center gap-1.5">
+          <button id="div-6000" class="px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active">普空 ÷6000 (1:167)</button>
+          <button id="div-5000" class="px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle">国际快递 ÷5000 (1:200)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">箱长 L (cm)</span>
+          <input id="in-l" type="number" value="200" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">箱宽 W (cm)</span>
+          <input id="in-w" type="number" value="120" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">箱高 H (cm)</span>
+          <input id="in-h" type="number" value="180" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">毛重 GW (kg)</span>
+          <input id="in-gw" type="number" value="180" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+        <label class="space-y-1 col-span-2 sm:col-span-1">
+          <span class="text-[var(--muted-foreground)]">运价 (元/kg)</span>
+          <input id="in-rate" type="number" value="45" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">包装体积</div>
+          <div id="out-cbm" class="text-sm font-mono font-bold mt-0.5"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">体积重 (泡重)</div>
+          <div id="out-vw" class="text-sm font-mono font-bold mt-0.5 text-[var(--warning)]"></div>
+        </div>
+        <div id="out-cw-box" class="rounded-md border p-2">
+          <div class="text-[var(--muted-foreground)]">最终计费重</div>
+          <div id="out-cw" class="text-sm font-mono font-bold mt-0.5"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">估算空运费</div>
+          <div id="out-cost" class="text-sm font-mono font-bold mt-0.5 text-[var(--primary)]"></div>
+        </div>
+      </div>
+
+      <div id="out-tip" class="pt-1 border-t border-[var(--card-border)] text-[var(--foreground)]"></div>
+    </div>
+
+    <!-- Panel 2: B/L & Title Control Radar -->
+    <div id="panel-bl" class="hidden space-y-2.5 text-xs">
+      <div class="text-sm font-bold">四大运输单据「货权控制力」对比（卖方防无单放货 / 买方防货等单）</div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div class="rounded-md border box-ok p-2 space-y-1">
+          <div class="font-bold text-sm">正本海运 B/L</div>
+          <div class="text-[var(--success)] font-semibold">🔒 强物权凭证</div>
+          <div>凭正本提货，可背书转让；<b>LC 信用证默认必备</b>。</div>
+          <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">坑：近洋船比快递快，易产生货等单滞港费。</div>
+        </div>
+        <div class="rounded-md border box-warn p-2 space-y-1">
+          <div class="font-bold text-sm">电放 Telex Release</div>
+          <div class="text-[var(--warning)] font-semibold">🔓 放单即交权</div>
+          <div>交回正本给船代，电报通知目的港直接放货，最快。</div>
+          <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">铁律：<b>没收到 100% 货款绝不做电放！</b></div>
+        </div>
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold text-sm">海运单 SWB</div>
+          <div class="text-[var(--error)] font-semibold">⚠️ 非物权凭证</div>
+          <div>收货人凭身份直接提货，发出后卖方几乎无法拦截！</div>
+          <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">仅限：内部关联公司 / 100% 预付老客户（LC 常拒）。</div>
+        </div>
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold text-sm">空运单 AWB</div>
+          <div class="text-[var(--error)] font-semibold">⚠️ 非物权凭证</div>
+          <div>随飞机到港，收货人凭通知单直接提货，无控货力！</div>
+          <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">防裸奔：未收齐款走空运须先款后发，或收货人写银行。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Demurrage vs Detention Timeline -->
+    <div id="panel-dd" class="hidden space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-bold">海运整柜烧钱时间轴：滞港（Demurrage）vs 滞箱（Detention）</span>
+        <span class="font-semibold text-[var(--success)]">🔧 省钱大招：订舱前锁定 14~21 天 Combined Free Time！</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="rounded-md border box-err p-2.5 space-y-1">
+          <div class="font-bold">① 重箱卸船 → 提出码头</div>
+          <div class="font-semibold text-[var(--error)]">触发：Demurrage（滞港费）+ 码头堆存费</div>
+          <div>清关/3C/免表卡关时每天按阶梯暴涨（默认仅免费 4~7 天，超期后可达 $150~$300+/柜/天）。</div>
+        </div>
+        <div class="rounded-md border box-warn p-2.5 space-y-1">
+          <div class="font-bold">② 提出码头 → 厂区卸货 → 还空箱</div>
+          <div class="font-semibold text-[var(--warning)]">触发：Detention（滞箱费）</div>
+          <div>买方厂区没叉车/没场地卸货，把船公司集装箱当临时仓库停在厂里不还空箱，按天扣费！</div>
+        </div>
+        <div class="rounded-md border box-ok p-2.5 space-y-1">
+          <div class="font-bold">③ PM 避险双保险</div>
+          <div class="font-semibold text-[var(--success)]">提前谈免期 + 卡关立刻拆箱转仓</div>
+          <div>① 订舱前书面锁定 <b>14~21 天合并免箱期</b>；② 卡关超 5 天无望放行，立刻申请移入保税仓还空箱止血！</div>
+        </div>
+      </div>
+      <div class="pt-1 border-t border-[var(--card-border)] text-[var(--muted-foreground)]">
+        注意：<b>Port Storage（码头堆存费）</b>是港务局收的“占地费”，独立于船公司 Demurrage，通常一分钱都不减免！
+      </div>
+    </div>
+
+    <!-- Panel 4: Mode Selection -->
+    <div id="panel-mode" class="hidden space-y-2.5 text-xs">
+      <div class="text-sm font-bold">海运 FCL / LCL / 特种柜 / 空运 实战选型对照</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-md border box-c1 p-2 space-y-1">
+          <div class="font-bold">FCL 整箱海运</div>
+          <div class="font-mono text-[var(--primary)]">30~50天 · 性价比最高</div>
+          <div>≥15 CBM 或精密设备首选。独立铅封、清关独立、货损率低。</div>
+        </div>
+        <div class="rounded-md border box-warn p-2 space-y-1">
+          <div class="font-bold">LCL 拼箱海运</div>
+          <div class="font-mono text-[var(--warning)]">比FCL慢7~14天</div>
+          <div>⚠️ 同柜他人查验会连累整柜被扣；谨防 CIF 目的港天价拆箱费！</div>
+        </div>
+        <div class="rounded-md border box-err p-2 space-y-1">
+          <div class="font-bold">OOG / FR 特种柜</div>
+          <div class="font-mono text-[var(--error)]">须提前3~6周订舱</div>
+          <div>超高/超宽/超重设备专用。极易被甩柜，码头吊装费与绑扎费高。</div>
+        </div>
+        <div class="rounded-md border box-ok p-2 space-y-1">
+          <div class="font-bold">国际空运 Air</div>
+          <div class="font-mono text-[var(--success)]">5~10天 · 救火神器</div>
+          <div>赶违约金里程碑/高货值备件首选。务必严控 1:167 泡重比与宽体机舱门尺寸！</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TABS = [
+      { id: "vol",  label: "① 空运泡重比计费器" },
+      { id: "bl",   label: "② 提单货权雷达" },
+      { id: "dd",   label: "③ 滞港/滞箱 D&D" },
+      { id: "mode", label: "④ 海空运选型" }
+    ];
+    let activeTab = "vol";
+    let divisor = 6000;
+
+    function renderTabs() {
+      const el = document.getElementById("tabs");
+      el.innerHTML = TABS.map(t => `
+        <button data-tab="${t.id}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t.id === activeTab ? 'pill-active' : 'pill-idle'}">
+          ${t.label}
+        </button>
+      `).join("");
+      el.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          activeTab = b.dataset.tab;
+          TABS.forEach(t => document.getElementById("panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        };
+      });
+    }
+
+    function calcVol() {
+      const l = Math.max(1, Number(document.getElementById("in-l").value) || 0);
+      const w = Math.max(1, Number(document.getElementById("in-w").value) || 0);
+      const h = Math.max(1, Number(document.getElementById("in-h").value) || 0);
+      const gw = Math.max(1, Number(document.getElementById("in-gw").value) || 0);
+      const rate = Math.max(1, Number(document.getElementById("in-rate").value) || 0);
+
+      const cbm = (l * w * h) / 1000000;
+      const vw = (l * w * h) / divisor;
+      const cw = Math.max(gw, vw);
+      const isVol = vw > gw;
+      const ratio = (vw / gw).toFixed(1);
+      const cost = Math.round(cw * rate);
+
+      document.getElementById("out-cbm").textContent = cbm.toFixed(2) + " CBM";
+      document.getElementById("out-vw").textContent = Math.ceil(vw) + " kg";
+      document.getElementById("out-cw").textContent = Math.ceil(cw) + " kg (" + (isVol ? "按泡重!" : "按实重") + ")";
+      document.getElementById("out-cw-box").className = "rounded-md border p-2 " + (isVol ? "box-err" : "box-ok");
+      document.getElementById("out-cost").textContent = "¥ " + cost.toLocaleString();
+
+      const tip = document.getElementById("out-tip");
+      if (isVol) {
+        tip.innerHTML = `<span class="font-semibold text-[var(--error)]">🚨 泡货暴击：</span>体积重是实重的 <b>${ratio} 倍</b>！若机柜外箱高度超 <b>160 cm</b>，客机腹舱装不下，还必须走全货机（运价翻倍且舱位更紧），建议拆解底座/压缩包装高度！`;
+      } else {
+        tip.innerHTML = `<span class="font-semibold text-[var(--success)]">✓ 实重计费（重货）：</span>未被泡重比惩罚。但请注意单件超 <b>150 kg</b> 需配可叉装托盘，超重件需提前向航司确认地板承重与特种装卸费。`;
+      }
+    }
+
+    document.getElementById("div-6000").onclick = () => {
+      divisor = 6000;
+      document.getElementById("div-6000").className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active";
+      document.getElementById("div-5000").className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle";
+      calcVol();
+    };
+    document.getElementById("div-5000").onclick = () => {
+      divisor = 5000;
+      document.getElementById("div-5000").className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active";
+      document.getElementById("div-6000").className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle";
+      calcVol();
+    };
+    ["in-l","in-w","in-h","in-gw","in-rate"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcVol);
+    });
+
+    renderTabs();
+    calcVol();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

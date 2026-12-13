@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+    .phase-on {
+      background: color-mix(in srgb, var(--chart-1) 18%, transparent);
+      border-color: var(--chart-1);
+      color: var(--foreground);
+    }
+    .phase-peak {
+      background: color-mix(in srgb, var(--warning) 20%, transparent);
+      border-color: var(--warning);
+      color: var(--foreground);
+    }
+    .phase-off {
+      background: transparent;
+      border-color: var(--card-border);
+      border-style: dashed;
+      color: var(--muted-foreground);
+      opacity: 0.65;
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Top compact selector bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <div class="flex items-center gap-2.5 text-xs text-[var(--muted-foreground)] shrink-0">
+        <span class="inline-flex items-center gap-1">
+          <span class="inline-block w-2.5 h-2.5 rounded-sm border phase-on"></span>生效/控制期
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="inline-block w-2.5 h-2.5 rounded-sm border phase-peak"></span>高危爆雷点
+        </span>
+      </div>
+    </div>
+
+    <!-- Title + Meta metrics -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="item-title" class="text-sm font-bold tracking-tight"></span>
+        <span id="item-rule" class="text-xs px-2 py-0.5 rounded-full border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[var(--muted-foreground)]">常见金额/额度：</span>
+        <span id="item-pct" class="font-mono font-semibold text-[var(--primary)]"></span>
+      </div>
+    </div>
+
+    <!-- 5-Stage Lifecycle Timeline Exposure -->
+    <div id="timeline" class="grid grid-cols-5 gap-1.5 min-w-0"></div>
+
+    <!-- Compact PM Risk & Patch Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)] text-xs">
+      <div class="space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-1)] shrink-0">🟢 生效前提：</span>
+          <span id="f-activate"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-2)] shrink-0">🔓 释放/结清：</span>
+          <span id="f-release"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-3)] shrink-0">🎯 核心作用：</span>
+          <span id="f-purpose"></span>
+        </div>
+      </div>
+      <div class="pl-0 sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--error)] shrink-0">🚨 PM致命坑：</span>
+          <span id="f-trap"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--success)] shrink-0">🔧 保命条款：</span>
+          <span id="f-patch"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PHASES = [
+      "1.投标报价",
+      "2.签约收预付",
+      "3.生产发运",
+      "4.清关安装SAT",
+      "5.质保期满"
+    ];
+
+    const ITEMS = {
+      LC: {
+        label: "LC 信用证",
+        title: "跟单信用证（Letter of Credit · 买方开给卖方）",
+        rule: "国际惯例：UCP 600",
+        pct: "合同货款的 60%~100%",
+        states: ["off", "on", "peak", "on", "off"],
+        notes:  ["条款谈判", "开证+审证改证", "卡装运/21天交单", "5工作日审单放款", "结清归档"],
+        activate: "买方开证行发出 SWIFT MT700，且卖方逐字审证无软条款后才启动排产！",
+        release:  "卖方提交「单证一致、单单一致」全套正本单据，银行 5 个银行工作日内承兑/付款。",
+        purpose:  "把「买方商业信用」升级为「银行信用」，防范货发出去后买方赖账。",
+        trap:     "① 软条款（买方签字检验单才付款）；② 装运超期或超 21 天交单期；③ 发票/箱单/提单少一个字母触发不符点被拒付。",
+        patch:    "① 收到 LC 3 天内做审证表，软条款必须先改证(MT707)再投产；② 发货前 7 天预审单据草稿，留足 10 天交单缓冲。"
+      },
+      BID: {
+        label: "投标保函 Bid BG",
+        title: "投标保函（Bid Bond / Tender Guarantee）",
+        rule: "国际惯例：URDG 758",
+        pct: "投标总价的 1%~5%",
+        states: ["peak", "on", "off", "off", "off"],
+        notes:  ["递交标书绑定", "中标换履约保函", "已释放", "已释放", "已释放"],
+        activate: "随投标文件一并提交，承诺在投标有效期内不撤标、中标后按约签约。",
+        release:  "未中标则评标结束后自动失效；中标则在签署正式合同并开出履约保函(PBG)时置换释放。",
+        purpose:  "向招标方担保投标严肃性，防止中标后坐地起价或弃标。",
+        trap:     "报价阶段没算清 3C/DDP/关税成本就仓促投标，中标后发现做一单亏一单，弃标直接被没收 2%~5% 保函金！",
+        patch:    "投标前必须完成「术语+清关+3C+税费」粗算评审；保函写死绝对失效日（投标有效期 + 30 天）。"
+      },
+      APG: {
+        label: "预付款保函 APG",
+        title: "预付款保函（Advance Payment Guarantee）",
+        rule: "国际惯例：URDG 758",
+        pct: "预付款金额（10%~30%）",
+        states: ["off", "peak", "on", "off", "off"],
+        notes:  ["未生效", "未收款前防空转！", "随分批发货递减", "货发齐自动归零", "已释放"],
+        activate: "【铁律】必须写入非生效条件：仅在卖方指定账户「实际收到全额预付款」后本保函才自动生效！",
+        release:  "随分批发货凭提单/商业发票副本按比例自动递减金额，发完货即降至 0 自动失效。",
+        purpose:  "让买方放心打预付款，卖方拿到启动现金流用于备料和办 3C/长周期件。",
+        trap:     "① 没写「收款才生效」，钱没到账保函先被恶意索赔；② 没写「递减条款」，货全发完了保函还占着全额授信！",
+        patch:    "强制加入「收款生效条款」+「按发货单据比例自动递减条款」，避免资金与银行授信双占压。"
+      },
+      PBG: {
+        label: "履约保函 PBG",
+        title: "履约保函（Performance Guarantee · 风险最集中）",
+        rule: "国际惯例：URDG 758",
+        pct: "合同总价的 5%~10%",
+        states: ["off", "on", "on", "peak", "off"],
+        notes:  ["未生效", "签约后开立", "覆盖制造与发运", "防买方拖延SAT！", "换质保保函释放"],
+        activate: "合同生效后 14~30 天内开立，担保卖方按期交付合格设备并完成调试验收。",
+        release:  "签署终验单（SAT/PAC）后释放，或降额转为质保保函（严防 PBG 与 WBG 重叠占双份额度）。",
+        purpose:  "覆盖卖方延期违约、设备性能不达标、甚至烂尾跑路的赔偿保障。",
+        trap:     "「见索即付」无条件保函被买方当成砍价武器（Extend or Pay：不延期就立即索赔）；买方自身土建延期导致 SAT 拖一年，保函无限期悬空！",
+        patch:    "主合同写死「视同验收（到货后 X 天非卖方原因未验收即视为通过）」；保函写明硬截止日且到期不退正本亦自动失效。"
+      },
+      WBG: {
+        label: "质保保函 WBG",
+        title: "质保/留置金保函（Warranty / Retention Guarantee）",
+        rule: "国际惯例：URDG 758",
+        pct: "合同总价的 5%~10%",
+        states: ["off", "off", "off", "on", "peak"],
+        notes:  ["未生效", "未生效", "未生效", "验收换取尾款", "盯死质保截止日"],
+        activate: "SAT 验收通过、卖方收取最后一笔质保尾款时开立（用保函替代现金扣留）。",
+        release:  "质保期满（通常验收后 12 个月，或到货后 18 个月，以「孰早」为准）自动失效。",
+        purpose:  "让卖方提前收回 5%~10% 尾款改善现金流，同时给买方质保期内的维修兜底。",
+        trap:     "只写「验收后 12 个月」没加「到货后 18 个月孰早」封顶，买方把设备放仓库 1 年才安装，卖方白白多扛 1 年免费质保与保函费！",
+        patch:    "永远用「双封顶条款（验收后12个月 OR 到货后18个月，以先到者为准）」锁定硬失效日。"
+      }
+    };
+
+    let active = "LC";
+
+    function render() {
+      const pillsEl = document.getElementById("pills");
+      pillsEl.innerHTML = Object.keys(ITEMS).map(k => `
+        <button data-key="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k === active ? 'pill-active' : 'pill-idle'}">
+          ${ITEMS[k].label}
+        </button>
+      `).join("");
+
+      pillsEl.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { active = btn.dataset.key; render(); };
+      });
+
+      const d = ITEMS[active];
+      document.getElementById("item-title").textContent = d.title;
+      document.getElementById("item-rule").textContent = d.rule;
+      document.getElementById("item-pct").textContent = d.pct;
+
+      const tl = document.getElementById("timeline");
+      tl.innerHTML = PHASES.map((p, i) => {
+        const st = d.states[i];
+        const cls = st === "peak" ? "phase-peak" : st === "on" ? "phase-on" : "phase-off";
+        const icon = st === "peak" ? "⚠️" : st === "on" ? "●" : "○";
+        return `
+          <div class="rounded-md border p-1.5 flex flex-col justify-between min-h-[68px] ${cls}">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span class="truncate">${p}</span>
+              <span class="shrink-0">${icon}</span>
+            </div>
+            <div class="text-xs leading-tight mt-1.5 ${st === 'off' ? 'text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${d.notes[i]}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("f-activate").textContent = d.activate;
+      document.getElementById("f-release").textContent = d.release;
+      document.getElementById("f-purpose").textContent = d.purpose;
+      document.getElementById("f-trap").textContent = d.trap;
+      document.getElementById("f-patch").textContent = d.patch;
+    }
+
+    render();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

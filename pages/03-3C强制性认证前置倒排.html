@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+    .bar-crit {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: var(--error);
+    }
+    .bar-warn {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-color: var(--warning);
+    }
+    .bar-ok {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      border-color: var(--success);
+    }
+    .bar-step {
+      background: color-mix(in srgb, var(--chart-1) 12%, transparent);
+      border-color: var(--chart-1);
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Single compact scenario switcher -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <span class="text-xs text-[var(--muted-foreground)] shrink-0">T-0 = 发运准入闸门</span>
+    </div>
+
+    <!-- Path decision banner -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="path-badge" class="text-xs font-bold px-2 py-0.5 rounded border"></span>
+        <span id="path-title" class="text-sm font-bold tracking-tight"></span>
+      </div>
+      <div class="text-xs flex items-center gap-1.5">
+        <span class="text-[var(--muted-foreground)]">建议前置启动：</span>
+        <span id="lead-time" class="font-mono font-bold text-[var(--warning)]"></span>
+      </div>
+    </div>
+
+    <!-- 4-step reverse countdown timeline -->
+    <div id="timeline" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 min-w-0"></div>
+
+    <!-- PM Practical Details -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)] text-xs">
+      <div class="space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-1)] shrink-0">📋 必备材料：</span>
+          <span id="f-docs"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-2)] shrink-0">🔍 适用边界：</span>
+          <span id="f-scope"></span>
+        </div>
+      </div>
+      <div class="pl-0 sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--error)] shrink-0">🚨 卡关死穴：</span>
+          <span id="f-trap"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--success)] shrink-0">🛡️ PM控险：</span>
+          <span id="f-fix"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      STD: {
+        label: "① 正常商业交付（目录内）",
+        badge: "正式 3C 认证",
+        badgeCls: "bar-crit text-[var(--error)]",
+        title: "全流程 CCC 取证（或法定自我声明）",
+        lead: "至少提前 12~16 周",
+        steps: [
+          { t: "T-14周", name: "目录界定与申请", desc: "锁定型号/关键件清单，向 CQC 等机构立项", cls: "bar-step" },
+          { t: "T-11周", name: "送样型式试验", desc: "安规 + EMC 测试（4~8周，整改再加3~6周）", cls: "bar-crit" },
+          { t: "T-4周",  name: "工厂审查与发证", desc: "海外/国内审厂排期，签发 5 年期证书", cls: "bar-warn" },
+          { t: "T-0",    name: "加施标志并放行", desc: "设备铭牌印制 CCC 标志后才允许装船！", cls: "bar-ok" }
+        ],
+        docs:  "产品电路图/BOM、关键元器件清单（如电源/开关/电线）、铭牌样张、样机 1~3 台、工厂质量体系文件。",
+        scope: "凡在 CNCA 强制目录内且用于国内商业销售、分销、常规项目交付的整机或单独进口的目录内部件。",
+        trap:  "低估 EMC 摸底整改时间（欧美设备常见电磁兼容不过国内 GB 标准）；或发证后擅自替换电源/电容未做变更报备，口岸拆机查验直接判无证！",
+        fix:   "签约后第 1 周即把「样机送测」列为 WBS 最高优并行路径；提前做国内 GB 标准预测试（Pre-compliance）。"
+      },
+      LINE: {
+        label: "② 工厂产线配套 / 售后维修件",
+        badge: "免办 3C（高用）",
+        badgeCls: "bar-warn text-[var(--warning)]",
+        title: "申请《免予办理强制性产品认证证明》",
+        lead: "至少提前 3~4 周",
+        steps: [
+          { t: "T-4周", name: "核对产线/维修资质", desc: "确认属工厂成套产线配套或最终用户维修件", cls: "bar-step" },
+          { t: "T-3周", name: "免办系统网报", desc: "在市监局免办管理系统上传合同/发票/说明", cls: "bar-warn" },
+          { t: "T-1周", name: "审批出证（5~15天）", desc: "获批电子《免办证明》（一票一证限数量）", cls: "bar-step" },
+          { t: "T-0",   name: "绑定报关与事后核销", desc: "报关单填报免办证号，到厂装线留存台账", cls: "bar-ok" }
+        ],
+        docs:  "免办申请书、商业发票/箱单/运单、产线立项或设备清单证明（维修件需原设备合同及最终用户维修说明）、质量安全自我声明。",
+        scope: "仅限「工厂成套生产线配套设备/零部件（不含办公用品）」或「直接为最终用户维修所需的零部件」。",
+        trap:  "把办公电脑/普通显示器/通用UPS混进产线配套申报被驳回；或者按维修件申办却数量远超合理备件量，触发市监局现场核查！",
+        fix:   "严格按「单票货值+精确数量」提前 3 周网申；建立台账记录每一件免办物料的安装产线位号，防事后抽查违规。"
+      },
+      RD: {
+        label: "③ 研发测试样机 / 展会品",
+        badge: "免办 3C（严管）",
+        badgeCls: "bar-warn text-[var(--warning)]",
+        title: "科研测试 / 展会用途免办 3C",
+        lead: "至少提前 3 周",
+        steps: [
+          { t: "T-3周", name: "出具科研/展会立项", desc: "明确测试方案、数量（通常仅限极少量）", cls: "bar-step" },
+          { t: "T-2周", name: "市监局系统申报", desc: "提交营业执照、研发/测试协议、承诺函", cls: "bar-warn" },
+          { t: "T-1周", name: "获批免办证明", desc: "核对型号、数量、HS编码与箱单 100% 一致", cls: "bar-step" },
+          { t: "T-0",   name: "清关及闭环处置", desc: "测试/展会结束后按承诺留档、报废或退运", cls: "bar-ok" }
+        ],
+        docs:  "科研/测试项目立项书、测试方案、设备技术说明书、仅用于测试绝不销售的正式承诺函、装箱单与发票。",
+        scope: "仅限科研机构、企业内部研发测试、送样做认证检测，或纯商业展示不销售的样机（一般单型号 1~数台）。",
+        trap:  "拿「研发测试免办」名义进口样机后，顺手卖给客户或装进交付商用项目——属严重违法，最高罚 20 万且拉入市监黑名单！",
+        fix:   "研发样机必须独立物理贴标管理，禁止混入交付仓；若后续要商用交付，务必同步启动正式 3C 流程。"
+      },
+      OUT: {
+        label: "④ HS带「L」但属目录外",
+        badge: "目录外确认",
+        badgeCls: "bar-ok text-[var(--success)]",
+        title: "非 3C 目录产品技术界定（防误卡）",
+        lead: "至少提前 2 周",
+        steps: [
+          { t: "T-2周", name: "比对 CNCA 界定表", desc: "按电压/功率/用途核查是否真不在目录内", cls: "bar-step" },
+          { t: "T-1周", name: "出具目录外鉴定", desc: "准备情况说明，高风险品找专业机构出鉴定", cls: "bar-warn" },
+          { t: "T-3天", name: "口岸报关行预审", desc: "提前给清关行确认当地海关是否认可自声明", cls: "bar-step" },
+          { t: "T-0",   name: "无证顺利放行", desc: "申报时随附目录外情况说明及技术参数表", cls: "bar-ok" }
+        ],
+        docs:  "中文产品说明书、实物与铭牌高清照片、原理图、对照 CNCA 界定表的《3C目录外情况说明》（部分口岸需第三方技术鉴定书）。",
+        scope: "HS 编码带监管条件「L」，但产品参数超出目录界定（如超 1000V 高压、36V 以下纯直流安全特低电压、专用工业整机）。",
+        trap:  "以为「工业专用设备」就万事大吉，不做书面说明直接发货——海关查验关员看到带电源/屏幕/电机的设备直接按疑似 3C 暂扣，补鉴定耗时 2 周烧光滞港费！",
+        fix:   "发货前 2 周向清关行预审「HS编码 + 参数说明书」，明确要不要先办《目录外确认书》再起运。"
+      }
+    };
+
+    let active = "STD";
+
+    function render() {
+      const pillsEl = document.getElementById("pills");
+      pillsEl.innerHTML = Object.keys(SCENARIOS).map(k => `
+        <button data-key="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k === active ? 'pill-active' : 'pill-idle'}">
+          ${SCENARIOS[k].label}
+        </button>
+      `).join("");
+
+      pillsEl.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { active = btn.dataset.key; render(); };
+      });
+
+      const d = SCENARIOS[active];
+      const badge = document.getElementById("path-badge");
+      badge.textContent = d.badge;
+      badge.className = `text-xs font-bold px-2 py-0.5 rounded border ${d.badgeCls}`;
+      document.getElementById("path-title").textContent = d.title;
+      document.getElementById("lead-time").textContent = d.lead;
+
+      const tl = document.getElementById("timeline");
+      tl.innerHTML = d.steps.map(s => `
+        <div class="rounded-md border p-1.5 flex flex-col justify-between min-h-[72px] ${s.cls}">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>${s.t}</span>
+          </div>
+          <div class="text-xs font-semibold leading-tight mt-1">${s.name}</div>
+          <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5">${s.desc}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("f-docs").textContent = d.docs;
+      document.getElementById("f-scope").textContent = d.scope;
+      document.getElementById("f-trap").textContent = d.trap;
+      document.getElementById("f-fix").textContent = d.fix;
+    }
+
+    render();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

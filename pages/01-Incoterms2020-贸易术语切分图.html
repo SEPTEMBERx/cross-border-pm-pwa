@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .step-seller {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      border-color: var(--chart-1);
+    }
+    .step-buyer {
+      background: color-mix(in srgb, var(--chart-2) 12%, transparent);
+      border-color: var(--chart-2);
+      border-style: dashed;
+    }
+    .badge-seller {
+      background: var(--chart-1);
+      color: var(--primary-foreground);
+    }
+    .badge-buyer {
+      background: var(--chart-2);
+      color: var(--primary-foreground);
+    }
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--card-border);
+    }
+    .pill-idle:hover {
+      border-color: var(--primary);
+    }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+<style>body{padding:16px!important;max-width:1080px;margin:0 auto!important;}</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1.5 space-y-3 min-w-0">
+    <!-- Top compact selector bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5 max-w-full"></div>
+      <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)] shrink-0">
+        <span class="inline-flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm border step-seller"></span>卖方负责(实线)
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="inline-block w-3 h-3 rounded-sm border step-buyer"></span>买方负责(虚线)
+        </span>
+      </div>
+    </div>
+
+    <!-- Header bar for selected term -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="term-code" class="text-base font-bold tracking-tight"></span>
+        <span id="term-cn" class="text-xs text-[var(--muted-foreground)]"></span>
+        <span id="term-mode" class="text-xs px-2 py-0.5 rounded-full border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+      </div>
+      <span id="split-badge" class="hidden text-xs font-medium px-2 py-0.5 rounded-full border border-[var(--warning)] text-[var(--warning)]">
+        ⚠️ 风险与费用切分点分离
+      </span>
+    </div>
+
+    <!-- 8-stage responsibility chain -->
+    <div class="overflow-x-auto pb-1">
+      <div id="chain" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 min-w-0"></div>
+    </div>
+
+    <!-- Key checkpoints + PM Redline -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-[var(--card-border)] text-xs">
+      <div class="space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--warning)] shrink-0">⚡ 风险转移：</span>
+          <span id="risk-point" class="text-[var(--foreground)]"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-1)] shrink-0">💰 费用边界：</span>
+          <span id="cost-point" class="text-[var(--foreground)]"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--chart-3)] shrink-0">🛡️ 保险规则：</span>
+          <span id="ins-rule" class="text-[var(--foreground)]"></span>
+        </div>
+      </div>
+      <div class="pl-0 sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--error)] shrink-0">🚨 PM高频坑：</span>
+          <span id="pm-trap" class="text-[var(--foreground)]"></span>
+        </div>
+        <div class="flex items-start gap-1.5">
+          <span class="font-semibold text-[var(--success)] shrink-0">🔧 合同补丁：</span>
+          <span id="pm-fix" class="text-[var(--foreground)]"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STEPS = [
+      "1.工厂装车",
+      "2.出口报关",
+      "3.装船/机",
+      "4.国际干线",
+      "5.货运保险",
+      "6.进口清关/税",
+      "7.目的国内陆",
+      "8.终站卸货"
+    ];
+
+    const DATA = {
+      EXW: {
+        cn: "工厂交货",
+        mode: "任何运输",
+        split: false,
+        owners: ["B","B","B","B","B","B","B","B"],
+        notes:  ["买方装","买方报","买方","买方","自保","买方","买方","买方"],
+        markers: { 0: "⚡💰" },
+        risk: "卖方工厂地面（未装上买方提货车前）",
+        cost: "卖方只包出厂包装，其余全部由买方承担",
+        ins:  "无强制义务；货在途风险归买方，建议买方投保",
+        trap: "买方在卖方所在国常无出口报关主体；大型设备在卖方厂内用外部吊车装车一旦摔损极易扯皮",
+        fix:  "跨境项目尽量改用 FCA（卖方厂内交货），让卖方负责装车与出口报关"
+      },
+      FCA: {
+        cn: "货交承运人",
+        mode: "任何运输 · 集装箱/空运首选",
+        split: false,
+        owners: ["S","S","B","B","B","B","B","B"],
+        notes:  ["卖方装","卖方报","买方*","买方","自保","买方","买方","买方"],
+        markers: { 1: "⚡💰" },
+        risk: "货交买方指定承运人（厂内已装车，或运至指定货代仓/机场货站未卸车）",
+        cost: "卖方承担出口装车+出口报关+运至指定交货地，之后归买方",
+        ins:  "无强制义务；交付承运人后风险归买方，买方自行投保",
+        trap: "在 LC 信用证下需注意要求承运人签发带「已装船批注」的提单（Incoterms 2020 已支持双方约定）",
+        fix:  "空运、FCL 整柜与多式联运设备交付，优先用 FCA 替代 FOB 锁定清晰交接点"
+      },
+      FOB: {
+        cn: "装运港船上交货",
+        mode: "仅限海运/内河",
+        split: false,
+        owners: ["S","S","S","B","B","B","B","B"],
+        notes:  ["卖方","卖方","装上船","买方","自保","买方","买方","买方"],
+        markers: { 2: "⚡💰" },
+        risk: "装运港货物「装上船（On Board）」瞬间转移给买方",
+        cost: "卖方承担至起运港装上船的全部港口杂费与出口报关；海运费归买方",
+        ins:  "无强制义务；装上船后海运风险归买方，买方务必提前买海运险",
+        trap: "集装箱提前交码头堆场（CY），装船前几天在堆场出事风险仍在卖方，但卖方已失控；且买方控货代易出现无单放货风险",
+        fix:  "买方进口选 FOB 可掌控海运费与免箱期(Free Time)；卖方出口做集装箱货建议改 FCA"
+      },
+      CIF: {
+        cn: "成本、保险费加运费",
+        mode: "仅限海运/内河",
+        split: true,
+        owners: ["S","S","S","S","S","B","B","B"],
+        notes:  ["卖方","卖方","卖方","至目的港","ICC(C)","买方","买方","买方"],
+        markers: { 2: "⚡风险", 4: "💰费用" },
+        risk: "仍在「装运港装上船」转移给买方！（并非到目的港才转移！）",
+        cost: "卖方付海运费+保险费至目的港（不含目的港卸船杂费与滞港费）",
+        ins:  "卖方强制投保，但 2020 版仅要求最低险 ICC(C) 平安险（不含雨水/偷窃/一般破损）",
+        trap: "买方常误以为 CIF=卖方保送到港；货在海上受损只能买方自己向保险公司索赔，且 ICC(C) 赔付极窄！卖方货代还可能在目的港收天价高收港杂费",
+        fix:  "买方签 CIF 必加两句：① 保险升级为 ICC(A) 一切险；② 锁定目的港港杂费上限与至少 14 天 Free Time"
+      },
+      CIP: {
+        cn: "运费和保险费付至",
+        mode: "任何运输 · 空运/多式联运",
+        split: true,
+        owners: ["S","S","S","S","S","B","B","B"],
+        notes:  ["卖方","卖方","卖方","至目的地","ICC(A)","买方","买方","买方"],
+        markers: { 1: "⚡风险", 4: "💰费用" },
+        risk: "货交「第一承运人」即转移给买方（远早于货到目的地）",
+        cost: "卖方支付国际干线运费+高标准保险费至约定目的地",
+        ins:  "2020版重大升级：卖方强制投保最高标准 ICC(A) 一切险（保额 110%）",
+        trap: "与 CIF 同样存在「风险早转移、费用后截止」的分离，高价值精密设备空运时若未约定附加险（如战争/罢工/温控险）仍有缺口",
+        fix:  "精密仪器空运/联运选 CIP 比 CIF 合规且保障高，同时明确交货地点精确到机场/货站代码"
+      },
+      DAP: {
+        cn: "目的地交货",
+        mode: "任何运输",
+        split: false,
+        owners: ["S","S","S","S","S","B","S","B"],
+        notes:  ["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","买方卸货"],
+        markers: { 6: "⚡💰" },
+        risk: "货物运抵买方指定目的地（如工厂门口），在运输工具上「准备卸货」时转移",
+        cost: "卖方包干国际+目的国内陆送达运费，但「进口清关/关税/3C」和「终站卸货」归买方",
+        ins:  "无强制义务；全程在途风险归卖方，卖方应自投一切险",
+        trap: "第6步(买方清关)夹在卖方全程运输中间！买方3C或免表没办好导致卡关，滞港费归谁极易爆雷",
+        fix:  "合同写死：因买方清关/3C/免表延误产生的滞港滞箱费及风险提前转移归买方承担"
+      },
+      DPU: {
+        cn: "卸货地交货（原DAT）",
+        mode: "任何运输 · 唯一包卸货",
+        split: false,
+        owners: ["S","S","S","S","S","B","S","S"],
+        notes:  ["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","卖方卸货"],
+        markers: { 7: "⚡💰" },
+        risk: "货物在买方指定地点「从运输工具安全卸下地面」后才转移给买方",
+        cost: "同 DAP，但卖方额外承担终站卸货（含吊装/叉车）费用与卸货摔损风险",
+        ins:  "无强制义务；卖方须确保保单覆盖「终站卸货作业」环节",
+        trap: "重型设备在客户厂区卸货受限（场地承重/无叉车/需特种吊车），卖方低估卸货成本或吊装摔机全赔",
+        fix:  "仅在卖方有本地吊装团队时才签 DPU；否则改 DAP 并由买方自有工厂设备配合卸货"
+      },
+      DDP: {
+        cn: "完税后交货",
+        mode: "任何运输 · 卖方责任最大",
+        split: false,
+        owners: ["S","S","S","S","S","S","S","B"],
+        notes:  ["卖方","卖方","卖方","卖方","卖方自保","卖方包税","卖方送达","买方卸货"],
+        markers: { 6: "⚡💰" },
+        risk: "卖方完税清关并运抵指定目的地，在车上准备卸货时转移（注意：仍不包卸货！）",
+        cost: "卖方包办出口+国际+进口清关+进口关税+进口增值税+送达（除终站卸货外全包）",
+        ins:  "无强制义务；全程风险归卖方，卖方务必投保足额一切险",
+        trap: "海外卖方在中国通常无进口主体（无法直接以自己名义清关/抵扣13%进口增值税/拿项目免税/办3C），强签 DDP 会导致税负无法抵扣或清关违约",
+        fix:  "进口到中国涉及免税或增值税抵扣时，切忌无脑签 DDP！改用 DAP + 买方作为进口收货人清关"
+      }
+    };
+
+    const TERMS = Object.keys(DATA);
+    let active = "CIF";
+
+    function render() {
+      const pillsEl = document.getElementById("pills");
+      pillsEl.innerHTML = TERMS.map(t => `
+        <button data-term="${t}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t === active ? 'pill-active' : 'pill-idle'}">
+          ${t}
+        </button>
+      `).join("");
+
+      pillsEl.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => { active = btn.dataset.term; render(); };
+      });
+
+      const d = DATA[active];
+      document.getElementById("term-code").textContent = active;
+      document.getElementById("term-cn").textContent = d.cn;
+      document.getElementById("term-mode").textContent = d.mode;
+      document.getElementById("split-badge").classList.toggle("hidden", !d.split);
+
+      const chainEl = document.getElementById("chain");
+      chainEl.innerHTML = STEPS.map((label, i) => {
+        const isSeller = d.owners[i] === "S";
+        const marker = d.markers[i] || "";
+        return `
+          <div class="rounded-md border p-1.5 flex flex-col justify-between min-h-[76px] ${isSeller ? 'step-seller' : 'step-buyer'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold px-1 rounded ${isSeller ? 'badge-seller' : 'badge-buyer'}">${isSeller ? '卖' : '买'}</span>
+              ${marker ? `<span class="text-xs font-semibold text-[var(--warning)] leading-none">${marker}</span>` : ''}
+            </div>
+            <div class="text-xs font-medium leading-tight mt-1.5 text-[var(--foreground)]">${label}</div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5">${d.notes[i]}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("risk-point").textContent = d.risk;
+      document.getElementById("cost-point").textContent = d.cost;
+      document.getElementById("ins-rule").textContent = d.ins;
+      document.getElementById("pm-trap").textContent = d.trap;
+      document.getElementById("pm-fix").textContent = d.fix;
+    }
+
+    render();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

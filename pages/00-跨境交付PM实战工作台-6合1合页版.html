@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨境设备交付 · PM 全链路实战工作台（6合1）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .pill-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-idle {
+      background: transparent;
+      color: var(--foreground);
+      border-color: var(--border);
+    }
+    .pill-idle:hover { border-color: var(--primary); }
+    .step-seller {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      border-color: var(--chart-1);
+    }
+    .step-buyer {
+      background: color-mix(in srgb, var(--chart-2) 12%, transparent);
+      border-color: var(--chart-2);
+      border-style: dashed;
+    }
+    .badge-seller {
+      background: var(--chart-1);
+      color: var(--primary-foreground);
+    }
+    .badge-buyer {
+      background: var(--chart-2);
+      color: var(--primary-foreground);
+    }
+    .box-c1 {
+      background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+      border-color: var(--chart-1);
+    }
+    .box-c2 {
+      background: color-mix(in srgb, var(--chart-2) 14%, transparent);
+      border-color: var(--chart-2);
+    }
+    .box-warn {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-color: var(--warning);
+    }
+    .box-err {
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border-color: var(--error);
+    }
+    .box-ok {
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      border-color: var(--success);
+    }
+    .box-off {
+      background: transparent;
+      border-color: var(--border);
+      border-style: dashed;
+      color: var(--muted-foreground);
+      opacity: 0.65;
+    }
+    input[type="number"] {
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+    }
+    section { scroll-margin-top: 68px; }
+  </style>
+<style id="standalone-theme-fallback">
+  :root {
+    --background: #f5f7fb; --content: #f5f7fb; --card: #ffffff; --sidebar: #f8fafc;
+    --border: #dce3ee; --card-border: #dce3ee; --foreground: #0f172a;
+    --muted-foreground: #475569; --placeholder: #94a3b8; --code-foreground: #0f172a;
+    --primary: #2563eb; --primary-foreground: #ffffff;
+    --secondary: #e2e8f0; --secondary-foreground: #0f172a;
+    --accent: #eff6ff; --link: #2563eb;
+    --success: #16a34a; --warning: #d97706; --error: #dc2626;
+    --chart-1: #2563eb; --chart-2: #0d9488; --chart-3: #7c3aed;
+    --chart-4: #ea580c; --chart-5: #db2777; --chart-6: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #0b1120; --content: #0b1120; --card: #111827; --sidebar: #172033;
+      --border: #263348; --card-border: #263348; --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8; --placeholder: #64748b; --code-foreground: #f1f5f9;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+      --accent: #1e293b; --link: #60a5fa;
+      --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+      --chart-1: #60a5fa; --chart-2: #2dd4bf; --chart-3: #a78bfa;
+      --chart-4: #fb923c; --chart-5: #f472b6; --chart-6: #38bdf8;
+    }
+  }
+  body { background-color: var(--background) !important; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-sm sm:text-base font-bold tracking-tight truncate">跨境设备交付 · PM 全链路实战工作台</span>
+        <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">6 大模块合一</span>
+      </div>
+      <nav id="top-nav" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap max-w-full py-0.5 text-xs">
+        <a href="#sec-overview" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">全景图</a>
+        <a href="#sec-m1" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">1.贸易术语</a>
+        <a href="#sec-m2" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">2.LC/BG</a>
+        <a href="#sec-m3" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">3.3C前置</a>
+        <a href="#sec-m4" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">4.免税监管</a>
+        <a href="#sec-m5" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">5.海空运</a>
+        <a href="#sec-m6" class="px-2.5 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] font-medium">6.海关清关</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-6">
+    <!-- SECTION 0: END-TO-END PANORAMA -->
+    <section id="sec-overview" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">全景总览：PM 跨境交付 5 阶段与 7 大失控控制点</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">80% 的延误与亏损源于签约条款错配，及未将 3C/免表前置与备货并行；点击卡片可直达对应交互工具。</p>
+        </div>
+        <span class="text-xs px-2.5 py-1 rounded-md border box-warn font-semibold text-[var(--warning)]">🚧 核心铁律：无 3C / 无免表 / 单证未预审，严禁装船！</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+        <a href="#sec-m1" class="rounded-lg border box-c1 p-3 space-y-1.5 hover:opacity-90 transition block">
+          <div class="font-bold text-[var(--chart-1)]">阶段一 · 商务与金融</div>
+          <div class="font-semibold">Incoterms + LC / BG</div>
+          <div class="text-[var(--muted-foreground)] leading-relaxed">
+            ⚠️ 点1：术语错配（EXW无报关/DDP爆税）<br/>
+            ⚠️ 点2：LC软条款与见索即付保函
+          </div>
+        </a>
+        <a href="#sec-m3" class="rounded-lg border box-warn p-3 space-y-1.5 hover:opacity-90 transition block">
+          <div class="font-bold text-[var(--warning)]">阶段二 · 前置并行（关键路径）</div>
+          <div class="font-semibold">备货 ‖ 3C(12周) ‖ 免表(6周)</div>
+          <div class="text-[var(--muted-foreground)] leading-relaxed">
+            ⚠️ 点3：无3C货先到港扣货/退运<br/>
+            ⚠️ 点4：免表晚于到港（先交税难退）
+          </div>
+        </a>
+        <a href="#sec-m5" class="rounded-lg border box-c1 p-3 space-y-1.5 hover:opacity-90 transition block">
+          <div class="font-bold text-[var(--chart-1)]">阶段三 · 国际海空运</div>
+          <div class="font-semibold">FCL/LCL/Air + 提单单证</div>
+          <div class="text-[var(--muted-foreground)] leading-relaxed">
+            ⚠️ 点5：未收款先电放/AWB裸奔；Free Time仅4~7天引爆滞港滞箱费
+          </div>
+        </a>
+        <a href="#sec-m6" class="rounded-lg border box-err p-3 space-y-1.5 hover:opacity-90 transition block">
+          <div class="font-bold text-[var(--error)]">阶段四 · 中国海关清关</div>
+          <div class="font-semibold">HS归类 + 税费 + 商检查验</div>
+          <div class="text-[var(--muted-foreground)] leading-relaxed">
+            ⚠️ 点6：免费备件/电池/旧机电漏报扣货；超14天收日万分之五滞报金
+          </div>
+        </a>
+        <a href="#sec-m4" class="rounded-lg border box-ok p-3 space-y-1.5 hover:opacity-90 transition block">
+          <div class="font-bold text-[var(--success)]">阶段五 · 验收与收口</div>
+          <div class="font-semibold">SAT验收 + 撤保函 + 3年监管</div>
+          <div class="text-[var(--muted-foreground)] leading-relaxed">
+            ⚠️ 点7：买方拖延SAT卡尾款与PBG；免税设备3年监管期擅自移机/抵押
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- MODULE 1: INCOTERMS 2020 -->
+    <section id="sec-m1" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 1 · 国际贸易术语（Incoterms 2020）责任与风险切分</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">只切分「费用、风险、清关与投保」——不管所有权与付款条件！国内买方首选 FCA/FOB 或 DAP，无海外主体慎签 DDP。</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)] shrink-0">
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border step-seller"></span>卖方(实线)</span>
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm border step-buyer"></span>买方(虚线)</span>
+        </div>
+      </div>
+
+      <div id="m1-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="m1-code" class="text-base font-bold tracking-tight"></span>
+          <span id="m1-cn" class="text-xs text-[var(--muted-foreground)]"></span>
+          <span id="m1-mode" class="text-xs px-2 py-0.5 rounded-full border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+        </div>
+        <span id="m1-split" class="hidden text-xs font-medium px-2 py-0.5 rounded-full border border-[var(--warning)] text-[var(--warning)]">⚠️ 风险与费用切分点分离</span>
+      </div>
+
+      <div class="overflow-x-auto pb-1">
+        <div id="m1-chain" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 min-w-0"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="space-y-1.5">
+          <div><span class="font-semibold text-[var(--warning)]">⚡ 风险转移：</span><span id="m1-risk"></span></div>
+          <div><span class="font-semibold text-[var(--chart-1)]">💰 费用边界：</span><span id="m1-cost"></span></div>
+          <div><span class="font-semibold text-[var(--chart-3)]">🛡️ 保险规则：</span><span id="m1-ins"></span></div>
+        </div>
+        <div class="sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+          <div><span class="font-semibold text-[var(--error)]">🚨 PM高频坑：</span><span id="m1-trap"></span></div>
+          <div><span class="font-semibold text-[var(--success)]">🔧 合同补丁：</span><span id="m1-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: LC & BG -->
+    <section id="sec-m2" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 2 · 银行金融工具（LC 信用证 & BG 四大保函）全周期雷达</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">LC（UCP 600）只认单据、5 个工作日审单，一字不符即拒付；BG（URDG 758）独立见索即付，靠硬失效日与客观验收保命。</p>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs text-[var(--muted-foreground)] shrink-0">
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm border box-c1"></span>生效/控制期</span>
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm border box-warn"></span>高危爆雷点</span>
+        </div>
+      </div>
+
+      <div id="m2-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="m2-title" class="text-sm font-bold tracking-tight"></span>
+          <span id="m2-rule" class="text-xs px-2 py-0.5 rounded-full border border-[var(--card-border)] text-[var(--muted-foreground)]"></span>
+        </div>
+        <div class="text-xs">
+          <span class="text-[var(--muted-foreground)]">常见比例：</span>
+          <span id="m2-pct" class="font-mono font-semibold text-[var(--primary)]"></span>
+        </div>
+      </div>
+
+      <div id="m2-timeline" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 min-w-0"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="space-y-1.5">
+          <div><span class="font-semibold text-[var(--chart-1)]">🟢 生效前提：</span><span id="m2-activate"></span></div>
+          <div><span class="font-semibold text-[var(--chart-2)]">🔓 释放/结清：</span><span id="m2-release"></span></div>
+          <div><span class="font-semibold text-[var(--chart-3)]">🎯 核心作用：</span><span id="m2-purpose"></span></div>
+        </div>
+        <div class="sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+          <div><span class="font-semibold text-[var(--error)]">🚨 PM致命坑：</span><span id="m2-trap"></span></div>
+          <div><span class="font-semibold text-[var(--success)]">🔧 保命条款：</span><span id="m2-patch"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: 3C CERTIFICATION -->
+    <section id="sec-m3" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 3 · 3C 强制性认证（CCC）准入路径与前置倒排时间轴</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">不看是不是“工业品”，只看 CNCA《目录描述与界定表》及监管码 `L`；无证到港几乎只有滞港费爆表、罚款 5~20 万或退运。</p>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)] shrink-0">T-0 = 发运准入闸门</span>
+      </div>
+
+      <div id="m3-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="m3-badge" class="text-xs font-bold px-2 py-0.5 rounded border"></span>
+          <span id="m3-title" class="text-sm font-bold tracking-tight"></span>
+        </div>
+        <div class="text-xs">
+          <span class="text-[var(--muted-foreground)]">建议前置启动：</span>
+          <span id="m3-lead" class="font-mono font-bold text-[var(--warning)]"></span>
+        </div>
+      </div>
+
+      <div id="m3-timeline" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 min-w-0"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="space-y-1.5">
+          <div><span class="font-semibold text-[var(--chart-1)]">📋 必备材料：</span><span id="m3-docs"></span></div>
+          <div><span class="font-semibold text-[var(--chart-2)]">🔍 适用边界：</span><span id="m3-scope"></span></div>
+        </div>
+        <div class="sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+          <div><span class="font-semibold text-[var(--error)]">🚨 卡关死穴：</span><span id="m3-trap"></span></div>
+          <div><span class="font-semibold text-[var(--success)]">🛡️ PM控险：</span><span id="m3-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: CHINA DUTY-FREE POLICY -->
+    <section id="sec-m4" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 4 · 中国免税政策边界与海关 3 年监管年限对照器</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">鼓励类多为「免关税、照征 13% 增值税」，保税 ≠ 免税；货先到港未拿免表宁走「担保放行/转保税仓」，切忌直接交税放行！</p>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)] shrink-0">每年 6 月 30 日前必报减免税年报</span>
+      </div>
+
+      <div id="m4-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="m4-title" class="text-sm font-bold tracking-tight"></span>
+        <span id="m4-lead" class="text-xs font-mono font-semibold text-[var(--warning)]"></span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">进口关税</div>
+          <div id="m4-duty" class="mt-1 font-bold"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">13% 进口增值税</div>
+          <div id="m4-vat" class="mt-1 font-bold"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">海关监管年限</div>
+          <div id="m4-years" class="mt-1 font-bold"></div>
+        </div>
+        <div class="rounded-md border border-[var(--card-border)] p-2">
+          <div class="text-[var(--muted-foreground)]">关键凭证</div>
+          <div id="m4-doc" class="mt-1 font-bold truncate"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="space-y-1.5">
+          <div><span class="font-semibold text-[var(--chart-1)]">🎯 适用对象：</span><span id="m4-who"></span></div>
+          <div><span class="font-semibold text-[var(--chart-2)]">💸 现金流真相：</span><span id="m4-cash"></span></div>
+        </div>
+        <div class="sm:pl-3 sm:border-l border-[var(--card-border)] space-y-1.5">
+          <div><span class="font-semibold text-[var(--error)]">🚨 高频红线：</span><span id="m4-trap"></span></div>
+          <div><span class="font-semibold text-[var(--success)]">🔧 PM应对：</span><span id="m4-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5: SEA & AIR FREIGHT -->
+    <section id="sec-m5" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 5 · 国际海运与空运控费、泡重比计算器与提单货权</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">订舱前锁定 14~21 天合并免箱期，空运盯死 1:167 泡重与 160 cm 限高，未收齐款绝不做电放/SWB/裸发空运。</p>
+        </div>
+        <span class="text-xs font-semibold text-[var(--primary)] shrink-0">海转空公式：违约金 LD &gt; 空海差价 → 拆核心件飞</span>
+      </div>
+
+      <div id="m5-tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <!-- M5 Panel 1: Volumetric Calc -->
+      <div id="m5-panel-vol" class="space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-bold">空运泡重比计费试算（计费重 = max(毛重, 体积重)）</span>
+          <div class="flex items-center gap-1.5">
+            <button id="m5-div-6000" class="px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active">普空 ÷6000 (1:167)</button>
+            <button id="m5-div-5000" class="px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle">国际快递 ÷5000 (1:200)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">箱长 L (cm)</span><input id="m5-l" type="number" value="200" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">箱宽 W (cm)</span><input id="m5-w" type="number" value="120" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">箱高 H (cm)</span><input id="m5-h" type="number" value="180" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">毛重 GW (kg)</span><input id="m5-gw" type="number" value="180" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1 col-span-2 sm:col-span-1"><span class="text-[var(--muted-foreground)]">运价 (元/kg)</span><input id="m5-rate" type="number" value="45" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          <div class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">包装体积</div><div id="m5-cbm" class="text-sm font-mono font-bold mt-0.5"></div></div>
+          <div class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">体积重 (泡重)</div><div id="m5-vw" class="text-sm font-mono font-bold mt-0.5 text-[var(--warning)]"></div></div>
+          <div id="m5-cw-box" class="rounded-md border p-2"><div class="text-[var(--muted-foreground)]">最终计费重</div><div id="m5-cw" class="text-sm font-mono font-bold mt-0.5"></div></div>
+          <div class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">估算空运费</div><div id="m5-cost" class="text-sm font-mono font-bold mt-0.5 text-[var(--primary)]"></div></div>
+        </div>
+        <div id="m5-tip" class="pt-1.5 border-t border-[var(--card-border)]"></div>
+      </div>
+
+      <!-- M5 Panel 2: B/L -->
+      <div id="m5-panel-bl" class="hidden space-y-2.5 text-xs">
+        <div class="text-sm font-bold">四大运输单据「货权控制力」对比（防无单放货 / 防货等单）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="rounded-md border box-ok p-2.5 space-y-1">
+            <div class="font-bold text-sm">正本海运 B/L</div>
+            <div class="text-[var(--success)] font-semibold">🔒 强物权凭证</div>
+            <div>凭正本提货，可背书转让；<b>LC 信用证默认必备</b>。</div>
+            <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">坑：近洋航线船比快递快，易产生货等单滞港费。</div>
+          </div>
+          <div class="rounded-md border box-warn p-2.5 space-y-1">
+            <div class="font-bold text-sm">电放 Telex Release</div>
+            <div class="text-[var(--warning)] font-semibold">🔓 放单即交权</div>
+            <div>交回正本给船代，电报通知目的港直接放货，放货快。</div>
+            <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">铁律：<b>没收到 100% 货款绝不做电放！</b></div>
+          </div>
+          <div class="rounded-md border box-err p-2.5 space-y-1">
+            <div class="font-bold text-sm">海运单 SWB</div>
+            <div class="text-[var(--error)] font-semibold">⚠️ 非物权凭证</div>
+            <div>收货人凭身份直接提货，发出后卖方几乎无法拦截！</div>
+            <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">仅限：内部关联公司 / 100% 预付老客户（LC 常拒）。</div>
+          </div>
+          <div class="rounded-md border box-err p-2.5 space-y-1">
+            <div class="font-bold text-sm">空运单 AWB</div>
+            <div class="text-[var(--error)] font-semibold">⚠️ 非物权凭证</div>
+            <div>随飞机到港，收货人凭到货通知直接提货，无控货力！</div>
+            <div class="text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">防裸奔：未收齐款走空运须先款后发，或收货人写银行。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M5 Panel 3: Demurrage / Detention -->
+      <div id="m5-panel-dd" class="hidden space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-bold">海运整柜烧钱时间轴：滞港（Demurrage）vs 滞箱（Detention）</span>
+          <span class="font-semibold text-[var(--success)]">🔧 省钱大招：订舱前书面锁定 14~21 天 Combined Free Time！</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="rounded-md border box-err p-2.5 space-y-1">
+            <div class="font-bold">① 重箱卸船 → 提出码头</div>
+            <div class="font-semibold text-[var(--error)]">触发：Demurrage（滞港费）+ 码头堆存费</div>
+            <div>清关/3C/免表卡关时阶梯暴涨（默认仅免 4~7 天，超期可达 USD 150~300+/柜/天）。</div>
+          </div>
+          <div class="rounded-md border box-warn p-2.5 space-y-1">
+            <div class="font-bold">② 提出码头 → 厂区卸货 → 还空箱</div>
+            <div class="font-semibold text-[var(--warning)]">触发：Detention（滞箱费）</div>
+            <div>厂区无吊车/无场地，把集装箱当临时仓库停在厂里不还空箱，按天扣费！</div>
+          </div>
+          <div class="rounded-md border box-ok p-2.5 space-y-1">
+            <div class="font-bold">③ PM 避险双保险</div>
+            <div class="font-semibold text-[var(--success)]">提前谈免期 + 卡关立刻拆箱转仓</div>
+            <div>① 订舱前谈 <b>14~21 天合并免箱期</b>；② 卡关超 5 天无望放行，立刻申请转保税仓还空箱止血！</div>
+          </div>
+        </div>
+        <div class="text-[var(--muted-foreground)]">提示：<b>Port Storage（码头堆存费）</b>是港务局收的占地费，独立于船公司 Demurrage，几乎不减免。</div>
+      </div>
+
+      <!-- M5 Panel 4: Mode selection -->
+      <div id="m5-panel-mode" class="hidden space-y-2.5 text-xs">
+        <div class="text-sm font-bold">海运 FCL / LCL / 特种柜 / 空运 实战选型对照</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="rounded-md border box-c1 p-2.5 space-y-1">
+            <div class="font-bold">FCL 整箱海运</div>
+            <div class="font-mono text-[var(--primary)]">30~50天 · 性价比最高</div>
+            <div>≥15 CBM 或精密设备首选。独立铅封、清关独立、防拆损。</div>
+          </div>
+          <div class="rounded-md border box-warn p-2.5 space-y-1">
+            <div class="font-bold">LCL 拼箱海运</div>
+            <div class="font-mono text-[var(--warning)]">比FCL慢 7~14天</div>
+            <div>⚠️ 同柜他人查验会连累整柜被扣；谨防 CIF 目的港天价拆箱费！</div>
+          </div>
+          <div class="rounded-md border box-err p-2.5 space-y-1">
+            <div class="font-bold">OOG / FR 特种柜</div>
+            <div class="font-mono text-[var(--error)]">须提前 4~6周订舱</div>
+            <div>超高/超宽/超重设备专用。易被甩柜，吊装绑扎费高。</div>
+          </div>
+          <div class="rounded-md border box-ok p-2.5 space-y-1">
+            <div class="font-bold">国际空运 Air</div>
+            <div class="font-mono text-[var(--success)]">5~10天 · 救火神器</div>
+            <div>赶违约金节点/高货值备件首选。严控 1:167 泡重比与 160 cm 限高！</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 6: CHINA CUSTOMS -->
+    <section id="sec-m6" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div>
+          <h2 class="text-base font-bold">模块 6 · 中国海关清关、复合税费计算器与 24h 止血 SOP</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">高货值争议设备提前 3 个月做「归类预裁定」；免费备件/电池/二手旧机电漏报必扣货；放行后备妥单证迎战 3 年海关稽查。</p>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)] shrink-0">进境超 14 天收日万分之五滞报金</span>
+      </div>
+
+      <div id="m6-tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-0.5"></div>
+
+      <!-- M6 Panel 1: Tax Calc -->
+      <div id="m6-panel-tax" class="space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-bold">进口复合税费 & 滞报金试算（增值税含关税基数！）</span>
+          <span class="text-[var(--muted-foreground)]">公式：增值税 = (完税价 + 关税) × 13%</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">CIF 完税价 (万元)</span><input id="m6-cif" type="number" value="100" min="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">关税税率 (%)</span><input id="m6-duty-rate" type="number" value="10" min="0" max="100" step="0.5" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">增值税率 (%)</span><input id="m6-vat-rate" type="number" value="13" min="0" max="20" step="1" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+          <label class="space-y-1"><span class="text-[var(--muted-foreground)]">超14天滞报 (天)</span><input id="m6-late" type="number" value="0" min="0" max="90" class="w-full rounded px-2 py-1 font-mono text-xs" /></label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+          <div class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">进口关税（不可抵扣）</div><div id="m6-out-duty" class="text-sm font-mono font-bold mt-0.5 text-[var(--warning)]"></div></div>
+          <div class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">进口增值税（可抵进项）</div><div id="m6-out-vat" class="text-sm font-mono font-bold mt-0.5 text-[var(--chart-1)]"></div></div>
+          <div class="rounded-md border box-warn p-2"><div class="text-[var(--muted-foreground)]">清关当场掏现金</div><div id="m6-out-total" class="text-sm font-mono font-bold mt-0.5"></div></div>
+          <div id="m6-late-box" class="rounded-md border border-[var(--card-border)] p-2"><div class="text-[var(--muted-foreground)]">综合税率 / 滞报金</div><div id="m6-out-rate" class="text-sm font-mono font-bold mt-0.5"></div></div>
+        </div>
+        <div id="m6-note" class="pt-1.5 border-t border-[var(--card-border)]"></div>
+      </div>
+
+      <!-- M6 Panel 2: Docs & Reg Codes -->
+      <div id="m6-panel-docs" class="hidden space-y-2.5 text-xs">
+        <div class="text-sm font-bold">报关单证链与 4 大高频「监管条件字母」（发货前必查！）</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="rounded-md border box-err p-2.5 space-y-1"><div class="font-bold text-sm">L · 3C 强制认证</div><div>民用商品入境验证，须备 3C 证 / 免办证明 / 目录外鉴定。</div></div>
+          <div class="rounded-md border box-warn p-2.5 space-y-1"><div class="font-bold text-sm">A · 入境法检（商检）</div><div>法定商检，到港或目的地须接受品质、安全、铭牌抽查。</div></div>
+          <div class="rounded-md border box-c1 p-2.5 space-y-1"><div class="font-bold text-sm">O · 机电自动许可证</div><div>特定机电设备在商务部系统网申「O 证」（提前 1~2 周）。</div></div>
+          <div class="rounded-md border box-err p-2.5 space-y-1"><div class="font-bold text-sm">3 · 两用物项许可</div><div>含加密模块/高精度传感器/特种材料，无证严禁发运！</div></div>
+        </div>
+        <div class="pt-1.5 border-t border-[var(--card-border)] grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div><span class="font-semibold text-[var(--chart-1)]">基础 5 件套：</span>合同 + 商业发票(CI) + 装箱单(PL) + 提单/空运单 + 完整申报要素（品牌/型号/原理/功率）。</div>
+          <div><span class="font-semibold text-[var(--error)]">2 大隐形杀手：</span>① 实木包装须印 <b>IPPC 熏蒸标</b>；② 二手/用过设备属「旧机电」，须办 <b>装运前检验(CCIC)</b> 否则退运！</div>
+        </div>
+      </div>
+
+      <!-- M6 Panel 3: SOP -->
+      <div id="m6-panel-sop" class="hidden space-y-2.5 text-xs">
+        <div class="text-sm font-bold">口岸被查验 / 卡关时，PM 黄金 24 小时止血 SOP</div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="rounded-md border box-c1 p-2.5 space-y-1">
+            <div class="font-bold">第 1 步（1h内）</div>
+            <div class="font-semibold text-[var(--chart-1)]">锁定准确卡点</div>
+            <div>拿海关《查验通知单》或《价格质疑通知书》，分清是审价、归类、缺证还是实物不符。</div>
+          </div>
+          <div class="rounded-md border box-warn p-2.5 space-y-1">
+            <div class="font-bold">第 2 步（24h内）</div>
+            <div class="font-semibold text-[var(--warning)]">切断滞箱费失血</div>
+            <div>预计卡超 5 天？审价/归类争议立刻申请<b>税款担保放行</b>；缺证件立刻申请<b>转保税仓还空箱</b>！</div>
+          </div>
+          <div class="rounded-md border box-ok p-2.5 space-y-1">
+            <div class="font-bold">第 3 步（举证）</div>
+            <div class="font-semibold text-[var(--success)]">提交硬证据链</div>
+            <div>审价交原厂报价+付汇水单；归类交技术手册+原理图；严禁报关员临场瞎编口径！</div>
+          </div>
+          <div class="rounded-md border box-err p-2.5 space-y-1">
+            <div class="font-bold">第 4 步（保信用）</div>
+            <div class="font-semibold text-[var(--error)]">防降级保 AEO</div>
+            <div>确有漏报备件或错报，由关务合规书面说明/主动披露，避免行政处罚拖累企业信用等级。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Quick Mnemonic -->
+    <footer class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+      <span><b class="text-[var(--foreground)]">PM 一句话收口口诀：</b>术语锁权责（FCA/DAP）→ 金融防软条与见索即付 → 3C/免表前置并行 → 订舱锁 14 天免箱与提单货权 → 报关四重对齐备 3 年稽查。</span>
+      <a href="#sec-overview" class="text-[var(--link)] font-semibold hover:underline shrink-0">↑ 回到顶部全景</a>
+    </footer>
+  </main>
+
+  <script>
+    /* ========= MODULE 1: INCOTERMS 2020 ========= */
+    (() => {
+      const STEPS = ["1.工厂装车","2.出口报关","3.装船/机","4.国际干线","5.货运保险","6.进口清关/税","7.目的国内陆","8.终站卸货"];
+      const DATA = {
+        EXW: { cn:"工厂交货", mode:"任何运输", split:false, owners:["B","B","B","B","B","B","B","B"], notes:["买方装","买方报","买方","买方","自保","买方","买方","买方"], markers:{0:"⚡💰"}, risk:"卖方工厂地面（未装上买方提货车前）", cost:"卖方只包出厂包装，其余全部由买方承担", ins:"无强制义务；货在途风险归买方，建议买方投保", trap:"买方在卖方国常无出口报关主体；大型设备在卖方厂内用外部吊车装车摔损极易扯皮", fix:"跨境项目尽量改用 FCA（卖方厂内交货），让卖方负责装车与出口报关" },
+        FCA: { cn:"货交承运人", mode:"任何运输 · 集装箱/空运首选", split:false, owners:["S","S","B","B","B","B","B","B"], notes:["卖方装","卖方报","买方*","买方","自保","买方","买方","买方"], markers:{1:"⚡💰"}, risk:"货交买方指定承运人（厂内已装车，或运至指定货代仓/机场货站未卸车）", cost:"卖方承担出口装车+出口报关+运至指定交货地，之后归买方", ins:"无强制义务；交付承运人后风险归买方，买方自行投保", trap:"在 LC 信用证下需约定由买方指示承运人签发带「已装船批注」的提单（2020版已支持）", fix:"空运、FCL 整柜与多式联运设备交付，优先用 FCA 替代 FOB 锁定清晰交接点" },
+        FOB: { cn:"装运港船上交货", mode:"仅限海运/内河", split:false, owners:["S","S","S","B","B","B","B","B"], notes:["卖方","卖方","装上船","买方","自保","买方","买方","买方"], markers:{2:"⚡💰"}, risk:"装运港货物「装上船（On Board）」瞬间转移给买方", cost:"卖方承担至起运港装上船的全部港杂与出口报关；海运费归买方", ins:"无强制义务；装上船后海运风险归买方，买方务必提前买海运险", trap:"集装箱提前交码头堆场（CY），装船前几天在堆场出事风险仍在卖方但已失控", fix:"买方进口选 FOB 可掌控海运费与免箱期；卖方出口做集装箱货建议改 FCA" },
+        CIF: { cn:"成本、保险费加运费", mode:"仅限海运/内河", split:true, owners:["S","S","S","S","S","B","B","B"], notes:["卖方","卖方","卖方","至目的港","ICC(C)","买方","买方","买方"], markers:{2:"⚡风险",4:"💰费用"}, risk:"仍在「装运港装上船」转移给买方！（并非到目的港才转移！）", cost:"卖方付海运费+保险费至目的港（不含目的港卸船杂费与滞港费）", ins:"卖方强制投保，但 2020 版仅要求最低险 ICC(C) 平安险（不含雨水/偷窃/一般破损）", trap:"买方误以为卖方保送到港；货在海上受损只能买方自索赔且 ICC(C) 赔付极窄；卖方货代目的港高收港杂", fix:"签 CIF 必加两句：① 保险升级 ICC(A) 一切险；② 锁定目的港港杂费上限与 14 天 Free Time" },
+        CIP: { cn:"运费和保险费付至", mode:"任何运输 · 空运/多式联运", split:true, owners:["S","S","S","S","S","B","B","B"], notes:["卖方","卖方","卖方","至目的地","ICC(A)","买方","买方","买方"], markers:{1:"⚡风险",4:"💰费用"}, risk:"货交「第一承运人」即转移给买方（远早于货到目的地）", cost:"卖方支付国际干线运费+高标准保险费至约定目的地", ins:"2020版重大升级：卖方强制投保最高标准 ICC(A) 一切险（保额 110%）", trap:"同样存在风险早转移、费用后截止的分离，高价值精密设备空运需补充战争/罢工/温控险", fix:"精密仪器空运/联运选 CIP 比 CIF 合规且保障高，同时交货地点精确到机场/货站代码" },
+        DAP: { cn:"目的地交货", mode:"任何运输", split:false, owners:["S","S","S","S","S","B","S","B"], notes:["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","买方卸货"], markers:{6:"⚡💰"}, risk:"货物运抵买方指定目的地（如工厂门口），在运输工具上「准备卸货」时转移", cost:"卖方包干国际+目的国内陆运费，但「进口清关/关税/3C」和「终站卸货」归买方", ins:"无强制义务；全程在途风险归卖方，卖方应自投一切险", trap:"第6步(买方清关)夹在卖方全程运输中间！买方 3C 或免表卡关导致天价滞港费极易扯皮", fix:"合同写死：因买方清关/3C/免表延误产生的滞港滞箱费及风险提前转移归买方承担" },
+        DPU: { cn:"卸货地交货（原DAT）", mode:"任何运输 · 唯一包卸货", split:false, owners:["S","S","S","S","S","B","S","S"], notes:["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","卖方卸货"], markers:{7:"⚡💰"}, risk:"货物在买方指定地点「从运输工具安全卸下地面」后才转移给买方", cost:"同 DAP，但卖方额外承担终站卸货（含吊装/叉车）费用与卸货摔损风险", ins:"无强制义务；卖方须确保保单覆盖「终站卸货作业」环节", trap:"重型设备在客户厂区卸货受限（承重/无叉车/特种吊车），卖方低估卸货成本或吊装摔机全赔", fix:"仅在卖方有本地吊装团队时才签 DPU；否则改 DAP 并由买方自有工厂设备配合卸货" },
+        DDP: { cn:"完税后交货", mode:"任何运输 · 卖方责任最大", split:false, owners:["S","S","S","S","S","S","S","B"], notes:["卖方","卖方","卖方","卖方","卖方自保","卖方包税","卖方送达","买方卸货"], markers:{6:"⚡💰"}, risk:"卖方完税清关并运抵指定目的地，在车上准备卸货时转移（注意：仍不包卸货！）", cost:"卖方包办出口+国际+进口清关+关税+进口增值税+送达（除终站卸货外全包）", ins:"无强制义务；全程风险归卖方，卖方务必投保足额一切险", trap:"海外卖方在中国通常无进口主体，既无法抵扣 13% 增值税，也无法用买方免表或办 3C", fix:"进口到中国涉及免税或增值税抵扣时，切忌签 DDP！改用 DAP + 买方作为境内收货人清关" }
+      };
+      let active = "CIF";
+      function render() {
+        const pills = document.getElementById("m1-pills");
+        pills.innerHTML = Object.keys(DATA).map(t => `<button data-t="${t}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t===active?'pill-active':'pill-idle'}">${t}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.t; render(); });
+        const d = DATA[active];
+        document.getElementById("m1-code").textContent = active;
+        document.getElementById("m1-cn").textContent = d.cn;
+        document.getElementById("m1-mode").textContent = d.mode;
+        document.getElementById("m1-split").classList.toggle("hidden", !d.split);
+        document.getElementById("m1-chain").innerHTML = STEPS.map((label, i) => {
+          const isS = d.owners[i] === "S";
+          const mk = d.markers[i] || "";
+          return `<div class="rounded-md border p-1.5 flex flex-col justify-between min-h-[76px] ${isS?'step-seller':'step-buyer'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold px-1 rounded ${isS?'badge-seller':'badge-buyer'}">${isS?'卖':'买'}</span>
+              ${mk ? `<span class="text-xs font-semibold text-[var(--warning)] leading-none">${mk}</span>` : ''}
+            </div>
+            <div class="text-xs font-medium leading-tight mt-1.5">${label}</div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5">${d.notes[i]}</div>
+          </div>`;
+        }).join("");
+        document.getElementById("m1-risk").textContent = d.risk;
+        document.getElementById("m1-cost").textContent = d.cost;
+        document.getElementById("m1-ins").textContent = d.ins;
+        document.getElementById("m1-trap").textContent = d.trap;
+        document.getElementById("m1-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 2: LC & BG ========= */
+    (() => {
+      const PHASES = ["1.投标报价","2.签约收预付","3.生产发运","4.清关安装SAT","5.质保期满"];
+      const ITEMS = {
+        LC:  { label:"LC 信用证", title:"跟单信用证（Letter of Credit · 买方开给卖方）", rule:"国际惯例：UCP 600", pct:"合同货款的 60%~100%", states:["off","on","peak","on","off"], notes:["条款谈判","开证+审证改证","卡装运/21天交单","5工作日审单放款","结清归档"], activate:"买方开证行发出 SWIFT MT700，且卖方逐字审证无软条款后才启动排产！", release:"卖方提交「单证一致、单单一致」全套正本单据，银行 5 个银行工作日内承兑/付款。", purpose:"把「买方商业信用」升级为「银行信用」，防范货发出去后买方赖账。", trap:"① 软条款（买方签字检验单才付款）；② 装运超期或超 21 天交单期；③ 单据差一个字母触发不符点被拒付。", patch:"① 收证 3 天内审证，软条款必须先改证(MT707)再投产；② 发货前 7 天预审单据草稿，留 10 天交单缓冲。" },
+        BID: { label:"投标保函 Bid BG", title:"投标保函（Bid Bond / Tender Guarantee）", rule:"国际惯例：URDG 758", pct:"投标总价的 1%~5%", states:["peak","on","off","off","off"], notes:["递交标书绑定","中标换履约保函","已释放","已释放","已释放"], activate:"随投标文件一并提交，承诺投标有效期内不撤标、中标后按约签约。", release:"未中标评标结束自动失效；中标则签约并开出履约保函(PBG)时置换释放。", purpose:"向招标方担保投标严肃性，防止中标后坐地起价或弃标。", trap:"报价前没算清 3C/DDP/关税成本就仓促投标，中标后做一单亏一单，弃标直接没收 2%~5% 保函金！", patch:"投标前必过「术语+清关+3C+税费」粗算评审；保函写死绝对失效日（投标有效期 + 30 天）。" },
+        APG: { label:"预付款保函 APG", title:"预付款保函（Advance Payment Guarantee）", rule:"国际惯例：URDG 758", pct:"预付款金额（10%~30%）", states:["off","peak","on","off","off"], notes:["未生效","未收款前防空转！","随分批发货递减","货发齐自动归零","已释放"], activate:"【铁律】必须写入非生效条件：仅在卖方指定账户「实际收到全额预付款」后本保函才自动生效！", release:"随分批发货凭提单/商业发票副本按比例自动递减金额，发完货即降至 0 自动失效。", purpose:"让买方放心打预付款，卖方拿到启动现金流用于备料和办 3C/长周期件。", trap:"① 没写「收款才生效」，钱没到账保函先被恶意索赔；② 没写「递减条款」，货全发完了还占全额授信！", patch:"强制加入「收款生效条款」+「按发货单据比例自动递减条款」，避免资金与银行授信双占压。" },
+        PBG: { label:"履约保函 PBG", title:"履约保函（Performance Guarantee · 风险最集中）", rule:"国际惯例：URDG 758", pct:"合同总价的 5%~10%", states:["off","on","on","peak","off"], notes:["未生效","签约后开立","覆盖制造与发运","防买方拖延SAT！","换质保保函释放"], activate:"合同生效后 14~30 天内开立，担保卖方按期交付合格设备并完成调试验收。", release:"签署终验单（SAT/PAC）后释放，或降额转为质保保函（严防与 WBG 重叠占双份额度）。", purpose:"覆盖卖方延期违约、设备性能不达标、甚至烂尾跑路的赔偿保障。", trap:"「见索即付」被当成砍价武器（Extend or Pay 勒索）；买方土建延期导致 SAT 拖一年，保函无限期悬空！", patch:"主合同写死「视同验收（到货后 X 天非卖方原因未验收视同通过）」；保函写硬截止日且到期不退正本亦自动失效。" },
+        WBG: { label:"质保保函 WBG", title:"质保/留置金保函（Warranty / Retention Guarantee）", rule:"国际惯例：URDG 758", pct:"合同总价的 5%~10%", states:["off","off","off","on","peak"], notes:["未生效","未生效","未生效","验收换取尾款","盯死质保截止日"], activate:"SAT 验收通过、卖方收取最后一笔质保尾款时开立（用保函替代现金扣留）。", release:"质保期满（通常验收后 12 个月，或到货后 18 个月，以「孰早」为准）自动失效。", purpose:"让卖方提前收回 5%~10% 尾款改善现金流，同时给买方质保期内的维修兜底。", trap:"只写「验收后 12 个月」没加「到货后 18 个月孰早」封顶，设备在客户仓库躺 1 年导致白扛 1 年免费质保！", patch:"永远用「双封顶条款（验收后12个月 OR 到货后18个月，以先到者为准）」锁定硬失效日。" }
+      };
+      let active = "LC";
+      function render() {
+        const pills = document.getElementById("m2-pills");
+        pills.innerHTML = Object.keys(ITEMS).map(k => `<button data-k="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k===active?'pill-active':'pill-idle'}">${ITEMS[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = ITEMS[active];
+        document.getElementById("m2-title").textContent = d.title;
+        document.getElementById("m2-rule").textContent = d.rule;
+        document.getElementById("m2-pct").textContent = d.pct;
+        document.getElementById("m2-timeline").innerHTML = PHASES.map((p, i) => {
+          const st = d.states[i];
+          const cls = st === "peak" ? "box-warn" : st === "on" ? "box-c1" : "box-off";
+          const ic = st === "peak" ? "⚠️" : st === "on" ? "●" : "○";
+          return `<div class="rounded-md border p-2 flex flex-col justify-between min-h-[68px] ${cls}">
+            <div class="flex items-center justify-between text-xs font-semibold"><span class="truncate">${p}</span><span>${ic}</span></div>
+            <div class="text-xs leading-tight mt-1.5">${d.notes[i]}</div>
+          </div>`;
+        }).join("");
+        document.getElementById("m2-activate").textContent = d.activate;
+        document.getElementById("m2-release").textContent = d.release;
+        document.getElementById("m2-purpose").textContent = d.purpose;
+        document.getElementById("m2-trap").textContent = d.trap;
+        document.getElementById("m2-patch").textContent = d.patch;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 3: 3C CERTIFICATION ========= */
+    (() => {
+      const SCENARIOS = {
+        STD:  { label:"① 正常商业交付（目录内）", badge:"正式 3C 认证", badgeCls:"box-err text-[var(--error)]", title:"全流程 CCC 取证（或法定自我声明）", lead:"至少提前 12~16 周", steps:[{t:"T-14周",name:"目录界定与申请",desc:"锁定型号/关键件清单，向 CQC 等机构立项",cls:"box-c1"},{t:"T-11周",name:"送样型式试验",desc:"安规 + EMC 测试（4~8周，整改再加3~6周）",cls:"box-err"},{t:"T-4周",name:"工厂审查与发证",desc:"海外/国内审厂排期，签发 5 年期证书",cls:"box-warn"},{t:"T-0",name:"加施标志并放行",desc:"设备铭牌印制 CCC 标志后才允许装船！",cls:"box-ok"}], docs:"电路图/BOM、关键元器件清单（电源/开关/电线）、铭牌样张、样机 1~3 台、工厂质量体系文件。", scope:"凡在 CNCA 强制目录内且用于国内商业销售、分销、常规项目交付的整机或单独进口的目录内部件。", trap:"低估 EMC 摸底整改时间；或发证后擅自替换电源/电容未报备变更，口岸拆机查验判无证！", fix:"签约第 1 周即把「样机送测」列为 WBS 最高优并行路径；提前做国内 GB 标准预测试。" },
+        LINE: { label:"② 工厂产线配套 / 售后维修件", badge:"免办 3C（高用）", badgeCls:"box-warn text-[var(--warning)]", title:"申请《免予办理强制性产品认证证明》", lead:"至少提前 3~4 周", steps:[{t:"T-4周",name:"核对产线/维修资质",desc:"确认属工厂成套产线配套或最终用户维修件",cls:"box-c1"},{t:"T-3周",name:"免办系统网报",desc:"在市监局免办管理系统上传合同/发票/说明",cls:"box-warn"},{t:"T-1周",name:"审批出证（5~15天）",desc:"获批电子《免办证明》（一票一证限数量）",cls:"box-c1"},{t:"T-0",name:"绑定报关与核销",desc:"报关单填报免办证号，到厂装线留存台账",cls:"box-ok"}], docs:"免办申请书、发票/箱单/运单、产线立项或设备清单证明（维修件需原设备合同与维修说明）、质量安全自我声明。", scope:"仅限「工厂成套生产线配套设备/零部件（不含办公用品）」或「直接为最终用户维修所需的零部件」。", trap:"把办公电脑/普通显示器混进产线配套被驳回；或售后单发电源/工控机备件忘办免办被港口扣货！", fix:"按单票货值+精确数量提前 3 周网申；建立台账记录每件免办物料的产线位号防核查。" },
+        RD:   { label:"③ 研发测试样机 / 展会品", badge:"免办 3C（严管）", badgeCls:"box-warn text-[var(--warning)]", title:"科研测试 / 展会用途免办 3C", lead:"至少提前 3 周", steps:[{t:"T-3周",name:"出具科研/展会立项",desc:"明确测试方案与数量（通常仅限极少量）",cls:"box-c1"},{t:"T-2周",name:"市监局系统申报",desc:"提交营业执照、研发/测试协议、承诺函",cls:"box-warn"},{t:"T-1周",name:"获批免办证明",desc:"核对型号、数量、HS编码与箱单 100% 一致",cls:"box-c1"},{t:"T-0",name:"清关及闭环处置",desc:"测试/展会结束后按承诺留档、报废或退运",cls:"box-ok"}], docs:"科研/测试项目立项书、测试方案、技术说明书、绝不销售承诺函、装箱单与发票。", scope:"仅限科研机构、企业内部研发测试、送样做认证检测，或纯商业展示不销售的样机。", trap:"拿研发免办进口样机后转卖给客户或装进商用交付项目——属严重违法，罚 5~20 万并入黑名单！", fix:"研发样机独立物理贴标管理，禁止混入交付仓；商用交付同步启动正式 3C 流程。" },
+        OUT:  { label:"④ HS带「L」但属目录外", badge:"目录外确认", badgeCls:"box-ok text-[var(--success)]", title:"非 3C 目录产品技术界定（防误卡）", lead:"至少提前 2 周", steps:[{t:"T-2周",name:"比对 CNCA 界定表",desc:"按电压/功率/用途核查是否真不在目录内",cls:"box-c1"},{t:"T-1周",name:"出具目录外鉴定",desc:"准备情况说明，高风险品找专业机构出鉴定",cls:"box-warn"},{t:"T-3天",name:"口岸报关行预审",desc:"提前确认当地海关是否认可自声明",cls:"box-c1"},{t:"T-0",name:"无证顺利放行",desc:"申报时随附目录外情况说明及技术参数表",cls:"box-ok"}], docs:"中文说明书、实物与铭牌高清照、原理图、对照 CNCA 界定表的《3C目录外情况说明》（或第三方鉴定书）。", scope:"HS 带监管条件「L」，但参数超出目录界定（如超 1000V 高压、36V 以下纯直流、专用工业整机）。", trap:"以为工业设备免管不做说明直接发货，海关查验按疑似 3C 暂扣，补鉴定耗时 2 周烧光滞港费！", fix:"发货前 2 周找清关行预审「HS编码 + 参数说明书」，明确是否需先办目录外确认书。" }
+      };
+      let active = "STD";
+      function render() {
+        const pills = document.getElementById("m3-pills");
+        pills.innerHTML = Object.keys(SCENARIOS).map(k => `<button data-k="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k===active?'pill-active':'pill-idle'}">${SCENARIOS[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = SCENARIOS[active];
+        const bg = document.getElementById("m3-badge");
+        bg.textContent = d.badge;
+        bg.className = `text-xs font-bold px-2 py-0.5 rounded border ${d.badgeCls}`;
+        document.getElementById("m3-title").textContent = d.title;
+        document.getElementById("m3-lead").textContent = d.lead;
+        document.getElementById("m3-timeline").innerHTML = d.steps.map(s => `<div class="rounded-md border p-2 flex flex-col justify-between min-h-[72px] ${s.cls}">
+          <div class="text-xs font-bold">${s.t}</div>
+          <div class="text-xs font-semibold leading-tight mt-1">${s.name}</div>
+          <div class="text-xs text-[var(--muted-foreground)] leading-tight mt-0.5">${s.desc}</div>
+        </div>`).join("");
+        document.getElementById("m3-docs").textContent = d.docs;
+        document.getElementById("m3-scope").textContent = d.scope;
+        document.getElementById("m3-trap").textContent = d.trap;
+        document.getElementById("m3-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 4: CHINA DUTY-FREE ========= */
+    (() => {
+      const MODES = {
+        ENC:  { label:"① 鼓励类项目免税", title:"国家鼓励发展内外资项目进口自用设备", lead:"前置周期：4~8 周", duty:{t:"✓ 免征关税",c:"text-[var(--success)]"}, vat:{t:"⚠️ 照常征收 13%",c:"text-[var(--warning)]"}, years:{t:"🔒 机器设备 3 年",c:"text-[var(--error)]"}, doc:{t:"项目确认书 + 免表",c:"text-[var(--foreground)]"}, who:"符合《鼓励外商投资目录》或《产业结构调整鼓励类》的新建/技改项目，投资总额内进口自用设备（且不在《不予免税目录》）。", cash:"只免关税、不免增值税！清关时仍需现金交 13% 进口增值税（一般纳税人可抵扣），PM 做预算绝不能漏算现金流！", trap:"① 落入《不予免税目录》被拒免；② 3 年监管期内擅自挪到异地分厂、出租或抵押融资被稽查补税罚款。", fix:"立项先查不予免税目录；签 DAP/FOB 由项目主体清关（绝不签 DDP）；建 3 年台账并每年 6 月 30 日前报年报。" },
+        RD:   { label:"② 科教/研发双免", title:"科技创新 / 高校科研院所 / 研发中心免税", lead:"前置周期：4~6 周", duty:{t:"✓ 免征关税",c:"text-[var(--success)]"}, vat:{t:"✓ 免征 13% 增值税",c:"text-[var(--success)]"}, years:{t:"🔒 机器设备 3 年",c:"text-[var(--error)]"}, doc:{t:"研发资格认定 + 免表",c:"text-[var(--foreground)]"}, who:"高校、科研院所、国家/省级企业技术中心、符合条件的外资研发中心等进口国内不能生产的科研与教学设备。", cash:"真正的「关税 + 增值税双免」，直接省下 15%~25%+ 现金支出，但审批口径严格匹配研发用途清单。", trap:"把研发免税进口的高端测试设备拉去「商业量产线」生产卖货——海关下厂核查定性挪作他用全额补税+重罚！", fix:"物理隔离研发实验室与量产车间；设备张贴「海关减免税监管设备」标识牌，严防产线人员私自借调。" },
+        BOND: { label:"③ 综保区/保税政策", title:"综合保税区 / 保税仓 / 加工贸易（不是永久免税！）", lead:"入区 1~3 天（灵活缓冲）", duty:{t:"⏳ 区内暂缓（出区补缴）",c:"text-[var(--chart-1)]"}, vat:{t:"⏳ 区内暂缓（出区补缴）",c:"text-[var(--chart-1)]"}, years:{t:"按进区账册全程监管",c:"text-[var(--chart-1)]"}, doc:{t:"保税核注清单 / 账册",c:"text-[var(--foreground)]"}, who:"区内企业自用生产设备（享区免税），或国内买方暂存进口货物、加工复出口、分批清关缓冲。", cash:"「保税 ≠ 免税」！存保税仓期间不交税；一旦「出区进入国内非保税市场」，出区瞬间全额交关税+增值税+查 3C！", trap:"误以为走保税区进口就能免税，货进保税仓后才发现出区还要交 20% 税，直接把项目利润干穿！", fix:"把保税区当成「应急避风港」：免表或 3C 未批但货先到港时，立刻转保税仓停掉船公司滞箱费，批证后再出区。" },
+        EMG:  { label:"④ 暂进 ATA / 税款担保", title:"短期借测暂进（ATA） & 免表未批时的担保放行", lead:"应急办理：3~7 工作日", duty:{t:"🛡️ 押金/保函暂免",c:"text-[var(--chart-1)]"}, vat:{t:"🛡️ 押金/保函暂免",c:"text-[var(--chart-1)]"}, years:{t:"⏱️ 暂进限 6 个月内复出",c:"text-[var(--warning)]"}, doc:{t:"ATA单证册 / 税款保函",c:"text-[var(--foreground)]"}, who:"① 短期展会/借测样机/海外工程师工具（ATA/暂进）；② 免表已受理在审、货提前到港急需提货（担保放行）。", cash:"不产生永久税费，仅暂占保证金或银行税款保函；按期复出或补交免表核销后全额退还。", trap:"① 没拿免表就心急「先交税放行」，事后几乎无法退税！② ATA 暂进超 6 个月忘延期未复出，直接全额补税罚款！", fix:"免表在审坚决不走一般贸易交税！用「税款担保放行」或「转保税仓」保住免税资格；ATA 进境设 T-30 天复出提醒。" }
+      };
+      let active = "ENC";
+      function render() {
+        const pills = document.getElementById("m4-pills");
+        pills.innerHTML = Object.keys(MODES).map(k => `<button data-k="${k}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${k===active?'pill-active':'pill-idle'}">${MODES[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = MODES[active];
+        document.getElementById("m4-title").textContent = d.title;
+        document.getElementById("m4-lead").textContent = d.lead;
+        [["m4-duty",d.duty],["m4-vat",d.vat],["m4-years",d.years],["m4-doc",d.doc]].forEach(([id, obj]) => {
+          const el = document.getElementById(id);
+          el.textContent = obj.t;
+          el.className = "mt-1 font-bold " + obj.c;
+        });
+        document.getElementById("m4-who").textContent = d.who;
+        document.getElementById("m4-cash").textContent = d.cash;
+        document.getElementById("m4-trap").textContent = d.trap;
+        document.getElementById("m4-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 5: SEA & AIR FREIGHT ========= */
+    (() => {
+      const TABS = [
+        { id:"vol",  label:"① 空运泡重比计费器" },
+        { id:"bl",   label:"② 提单货权雷达" },
+        { id:"dd",   label:"③ 滞港/滞箱 D&D" },
+        { id:"mode", label:"④ 海空运选型" }
+      ];
+      let activeTab = "vol", divisor = 6000;
+      function renderTabs() {
+        const el = document.getElementById("m5-tabs");
+        el.innerHTML = TABS.map(t => `<button data-t="${t.id}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t.id===activeTab?'pill-active':'pill-idle'}">${t.label}</button>`).join("");
+        el.querySelectorAll("button").forEach(b => b.onclick = () => {
+          activeTab = b.dataset.t;
+          TABS.forEach(t => document.getElementById("m5-panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        });
+      }
+      function calc() {
+        const l = Math.max(1, Number(document.getElementById("m5-l").value) || 0);
+        const w = Math.max(1, Number(document.getElementById("m5-w").value) || 0);
+        const h = Math.max(1, Number(document.getElementById("m5-h").value) || 0);
+        const gw = Math.max(1, Number(document.getElementById("m5-gw").value) || 0);
+        const rate = Math.max(1, Number(document.getElementById("m5-rate").value) || 0);
+        const cbm = (l * w * h) / 1000000;
+        const vw = (l * w * h) / divisor;
+        const cw = Math.max(gw, vw);
+        const isVol = vw > gw;
+        document.getElementById("m5-cbm").textContent = cbm.toFixed(2) + " CBM";
+        document.getElementById("m5-vw").textContent = Math.ceil(vw) + " kg";
+        document.getElementById("m5-cw").textContent = Math.ceil(cw) + " kg (" + (isVol ? "按泡重!" : "按实重") + ")";
+        document.getElementById("m5-cw-box").className = "rounded-md border p-2 " + (isVol ? "box-err" : "box-ok");
+        document.getElementById("m5-cost").textContent = "¥ " + Math.round(cw * rate).toLocaleString();
+        const tip = document.getElementById("m5-tip");
+        if (isVol) {
+          tip.innerHTML = `<span class="font-semibold text-[var(--error)]">🚨 泡货暴击：</span>体积重是实重的 <b>${(vw/gw).toFixed(1)} 倍</b>！${h > 160 ? '且当前箱高超 <b>160 cm</b>，客机腹舱装不下，必须排全货机（运价翻倍且舱位更紧），建议拆解底座压缩包装高度！' : '建议优化木箱内衬空隙以降低计费重！'}`;
+        } else {
+          tip.innerHTML = `<span class="font-semibold text-[var(--success)]">✓ 实重计费（重货）：</span>未被泡重比惩罚。${h > 160 ? '⚠️ 但高度超 <b>160 cm</b> 仍需走全货机！' : '注意单件超 150 kg 须配可叉装托盘并确认地板承重。'}`;
+        }
+      }
+      const b6 = document.getElementById("m5-div-6000"), b5 = document.getElementById("m5-div-5000");
+      b6.onclick = () => { divisor = 6000; b6.className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active"; b5.className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle"; calc(); };
+      b5.onclick = () => { divisor = 5000; b5.className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-active"; b6.className = "px-2 py-0.5 rounded border text-xs font-semibold cursor-pointer pill-idle"; calc(); };
+      ["m5-l","m5-w","m5-h","m5-gw","m5-rate"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+      renderTabs();
+      calc();
+    })();
+
+    /* ========= MODULE 6: CHINA CUSTOMS ========= */
+    (() => {
+      const TABS = [
+        { id:"tax",  label:"① 税费与滞报金计算器" },
+        { id:"docs", label:"② 单证链与监管码(L/A/O/3)" },
+        { id:"sop",  label:"③ 查验卡关 24h 止血 SOP" }
+      ];
+      let activeTab = "tax";
+      function renderTabs() {
+        const el = document.getElementById("m6-tabs");
+        el.innerHTML = TABS.map(t => `<button data-t="${t.id}" class="px-2.5 py-1 rounded text-xs font-semibold border transition cursor-pointer ${t.id===activeTab?'pill-active':'pill-idle'}">${t.label}</button>`).join("");
+        el.querySelectorAll("button").forEach(b => b.onclick = () => {
+          activeTab = b.dataset.t;
+          TABS.forEach(t => document.getElementById("m6-panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        });
+      }
+      function calc() {
+        const cif = Math.max(0, Number(document.getElementById("m6-cif").value) || 0);
+        const dr = Math.max(0, Number(document.getElementById("m6-duty-rate").value) || 0) / 100;
+        const vr = Math.max(0, Number(document.getElementById("m6-vat-rate").value) || 0) / 100;
+        const late = Math.max(0, Number(document.getElementById("m6-late").value) || 0);
+        const duty = cif * dr;
+        const vat = (cif + duty) * vr;
+        const total = duty + vat;
+        const eff = cif > 0 ? (total / cif) * 100 : 0;
+        const lateFee = cif * 0.0005 * late;
+        document.getElementById("m6-out-duty").textContent = duty.toFixed(2) + " 万元";
+        document.getElementById("m6-out-vat").textContent = vat.toFixed(2) + " 万元";
+        document.getElementById("m6-out-total").textContent = total.toFixed(2) + " 万元";
+        document.getElementById("m6-out-rate").textContent = eff.toFixed(2) + "% " + (late > 0 ? ("/ 罚 " + Math.round(lateFee * 10000).toLocaleString() + "元") : "/ 无滞报");
+        document.getElementById("m6-late-box").className = "rounded-md border p-2 " + (late > 0 ? "box-err" : "border-[var(--card-border)]");
+        const ftaSave = duty + duty * vr;
+        document.getElementById("m6-note").innerHTML = dr > 0
+          ? `<span class="font-semibold text-[var(--success)]">💡 省钱视角：</span>若能申领 <b>FTA 优惠原产地证（如 RCEP/中韩/中瑞/中澳）</b>将关税降至 0%，不仅省 <b>${duty.toFixed(2)} 万</b>关税，还少掏 <b>${(duty*vr).toFixed(2)} 万</b>连带增值税现金（合计少占现金 <b>${ftaSave.toFixed(2)} 万</b>）！`
+          : `<span class="font-semibold text-[var(--chart-1)]">📌 提示：</span>当前 0% 关税，清关仍需现金缴纳 <b>${vat.toFixed(2)} 万</b> 进口增值税；务必警惕合同外「绑定购买的软件授权费/特许权使用费」漏报被海关 3 年稽查追税！`;
+      }
+      ["m6-cif","m6-duty-rate","m6-vat-rate","m6-late"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+      renderTabs();
+      calc();
+    })();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>

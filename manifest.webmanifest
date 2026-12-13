@@ -1,7 +1,7 @@
 {
-  "name": "跨境设备交付 · PM 实战工作台",
-  "short_name": "跨境PM工作台",
-  "description": "跨境硬件/设备交付 PM 6大模块交互工作台与离线问题本",
+  "name": "AGY 互动学习书架（iPad 离线 Web App）",
+  "short_name": "AGY 书架",
+  "description": "个人离线 HTML 互动工作台总书架与离线问题本",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
