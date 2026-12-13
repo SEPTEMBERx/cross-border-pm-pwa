@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>PM 预算与售前报价系统 · 全链路架构、业务流程与决策工作台（iPad 离线版）</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --card-3: #eef2ff;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #dce3ee;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --primary-fg: #ffffff;
+      --c1: #64748b;
+      --c2: #0284c7;
+      --c3: #7c3aed;
+      --c4: #0d9488;
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --err: #dc2626;
+      --err-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --card-2: #172033;
+        --card-3: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --subtle: #64748b;
+        --border: #263348;
+        --border-strong: #334155;
+        --primary: #3b82f6;
+        --primary-soft: rgba(59, 130, 246, 0.18);
+        --primary-fg: #ffffff;
+        --c1: #94a3b8;
+        --c2: #38bdf8;
+        --c3: #a78bfa;
+        --c4: #2dd4bf;
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.15);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.15);
+        --err: #f87171;
+        --err-soft: rgba(248, 113, 113, 0.16);
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #172033;
+      --card-3: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --subtle: #64748b;
+      --border: #263348;
+      --border-strong: #334155;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --primary-fg: #ffffff;
+      --c1: #94a3b8;
+      --c2: #38bdf8;
+      --c3: #a78bfa;
+      --c4: #2dd4bf;
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --err: #f87171;
+      --err-soft: rgba(248, 113, 113, 0.16);
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0 0 calc(92px + env(safe-area-inset-bottom)) 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Top Sticky Chrome */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 0;
+      box-shadow: var(--shadow);
+    }
+    .container { max-width: 1140px; margin: 0 auto; }
+    .topbar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--primary); color: var(--primary-fg);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-outline-primary { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .btn-sm { min-height: 34px; padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Single-row Scrollable Tabs */
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      position: relative;
+      flex: none;
+      min-height: 42px;
+      padding: 8px 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--primary); }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: 8px; right: 8px; bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+
+    /* Layout Helpers */
+    .main { max-width: 1140px; margin: 0 auto; padding: 16px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-8 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .sim-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
+
+    @media (min-width: 680px) {
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 980px) {
+      .sim-layout { grid-template-columns: 5fr 7fr; }
+      .grid-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    .h2 { font-size: 16px; font-weight: 700; }
+    .h3 { font-size: 14px; font-weight: 700; }
+    .xs { font-size: 12px; }
+    .sm { font-size: 13px; }
+    .muted { color: var(--muted); }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--card-2);
+    }
+    .badge-ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+    .badge-warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    .badge-err { color: var(--err); background: var(--err-soft); border-color: transparent; }
+    .badge-pri { color: var(--primary); background: var(--primary-soft); border-color: transparent; }
+
+    /* Interactive Selectable Cards */
+    .sel-card {
+      text-align: left;
+      width: 100%;
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .sel-card[data-active="true"] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .sel-card[data-dim="true"] { opacity: 0.36; }
+
+    /* Inputs & Sliders */
+    input[type="range"] { width: 100%; height: 26px; accent-color: var(--primary); cursor: pointer; }
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      font-size: 13px;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+
+    /* Sticky Data Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      -webkit-overflow-scrolling: touch;
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+    thead th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--card-2); color: var(--muted);
+      text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody th {
+      position: sticky; left: 0; z-index: 1;
+      background: var(--card);
+      text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      min-width: 145px;
+      vertical-align: top;
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
+
+    /* Progress / Bar */
+    .bar-track { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.18s ease; }
+
+    ul.clean { margin: 6px 0 0; padding-left: 18px; }
+    ul.clean li { margin-bottom: 4px; color: var(--muted); font-size: 12.5px; }
+
+    /* Floating Offline Question FAB (bottom-right, avoids bottom-left #agy-shelf-back) */
+    .fab-q {
+      position: fixed;
+      right: 14px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 90;
+      min-height: 40px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      border: none;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modal Drawer for Offline Question Notebook */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop[hidden] { display: none !important; }
+    .modal-sheet {
+      width: 100%; max-width: 680px; max-height: 85vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+    @media (min-width: 680px) { .modal-backdrop { align-items: center; } }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部吸顶栏 -->
+  <header class="topbar">
+    <div class="container">
+      <div class="topbar-head">
+        <div class="brand">
+          <span class="brand-badge">PM</span>
+          <div>
+            <div class="brand-title">PM 预算与售前报价系统 · 全链路架构与决策工作台</div>
+            <div class="brand-sub">已建成模块全景 · 8 步费用贯通流 · 实时财务/现金流沙盘 · 8 项待拍板决策树</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn btn-sm" id="btn-open-q">
+            📝 离线问题本 (<span id="top-q-count">0</span>)
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-theme" aria-label="切换深浅色主题">
+            🌓 主题
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-jump-rules">
+            去拍板决策 (Q1–Q8) →
+          </button>
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="工作台核心模块" class="tablist" id="main-tabs">
+        <button type="button" role="tab" class="tab-btn" id="tab-arch" data-panel="panel-arch" aria-selected="true">
+          1. 已建成系统架构全景
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-flow" data-panel="panel-flow" aria-selected="false" tabindex="-1">
+          2. 八步业务流 & 字段追踪
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-sim" data-panel="panel-sim" aria-selected="false" tabindex="-1">
+          3. 一笔钱贯通沙盘推演
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-matrix" data-panel="panel-matrix" aria-selected="false" tabindex="-1">
+          4. 颗粒度 & 001–009 科目表
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-rules" data-panel="panel-rules" aria-selected="false" tabindex="-1">
+          5. 待拍板决策树 (Q1–Q8)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ================================================================= -->
+    <!-- TAB 1: 已建成系统架构全景（9 大工作模块 + 36 张表 6 大数据域 + 三大恒等式） -->
+    <!-- ================================================================= -->
+    <section role="tabpanel" id="panel-arch" aria-labelledby="tab-arch">
+      <div class="stack">
+        <div class="card stack" style="gap:10px;">
+          <div class="row-between">
+            <span class="badge badge-ok">✓ 当前系统建设基线总结</span>
+            <span class="xs muted mono">零浮点微单位核算 · 36 张 SQLite 业务表 · 20 个路由接口</span>
+          </div>
+          <h1 class="h2">一句话看懂当前系统：售前报价与项目执行已合二为一，用同一套费率、汇率与设备树贯通到底</h1>
+          <p class="sm muted">
+            整个系统围绕<strong>「工业设备跨境/本地安装交付」</strong>构建，上接应用工程师（AE）与销售的请求报价（RFQ），中连售前人天测算与历史版本台账，下接项目经理的甘特排程（M2）、采购与实际成本（M3）、月度滚动预测与现金流（M4），并在项目关闭（M5）后把真实花费的人天与金额反哺回售前台账。
+          </p>
+
+          <!-- 内联架构拓扑 SVG（100% 离线矢量，自动跟随深浅主题变量） -->
+          <div style="overflow-x:auto; padding-top:4px;">
+            <svg viewBox="0 0 920 230" style="width:100%; min-width:680px; height:auto; display:block;">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+              </defs>
+              <!-- 顶层全局底座 -->
+              <rect x="16" y="10" width="888" height="42" rx="10" fill="var(--card-2)" stroke="var(--border-strong)" />
+              <text x="460" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">
+                全局共享底座（/settings）：月度 USD=1 汇率矩阵 & 自定义锁汇表 ｜ 多国籍 PM/Supervisor 费率卡（含报销截账日）｜ 承包商/机具费率 ｜ 签约法人税率库
+              </text>
+
+              <!-- 售前域 -->
+              <rect x="16" y="72" width="185" height="84" rx="11" fill="var(--card-2)" stroke="var(--c2)" stroke-width="1.6" />
+              <text x="108" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">售前 ① 请求报价 RFQ</text>
+              <text x="108" y="116" text-anchor="middle" font-size="12" fill="var(--muted)">AE/销售填报设备供货边界</text>
+              <text x="108" y="135" text-anchor="middle" font-size="12" fill="var(--muted)">7阶段范围矩阵 & 厂房问卷</text>
+
+              <rect x="225" y="72" width="205" height="84" rx="11" fill="var(--card-2)" stroke="var(--c2)" stroke-width="1.6" />
+              <text x="327" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">售前 ② 报价测算 & 台账</text>
+              <text x="327" y="116" text-anchor="middle" font-size="12" fill="var(--muted)">分设备人天/杂费/Markup/VAT</text>
+              <text x="327" y="135" text-anchor="middle" font-size="12" fill="var(--muted)">归档 UID = QuoteId-vN 快照</text>
+
+              <!-- 转化桥梁 -->
+              <rect x="454" y="72" width="205" height="84" rx="11" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="2" />
+              <text x="556" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">执行 ③ M1/M2 立项与排程</text>
+              <text x="556" y="116" text-anchor="middle" font-size="12" fill="var(--text)">签单核定合同额 & 可用预算 BAC</text>
+              <text x="556" y="135" text-anchor="middle" font-size="12" fill="var(--muted)">设备展开9工序 · 四视图甘特图</text>
+
+              <!-- 控费预测与结项 -->
+              <rect x="683" y="72" width="221" height="84" rx="11" fill="var(--card-2)" stroke="var(--ok)" stroke-width="1.6" />
+              <text x="793" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text)">执行 ④ M3 控费 / M4 预测 / M5 结项</text>
+              <text x="793" y="116" text-anchor="middle" font-size="12" fill="var(--muted)">PO/发票/工时 → 剩余可用余额</text>
+              <text x="793" y="135" text-anchor="middle" font-size="12" fill="var(--muted)">双轨现金流 · 4-Sheet导出 · 三算复盘</text>
+
+              <!-- 正向连线 -->
+              <line x1="201" y1="114" x2="221" y2="114" stroke="var(--primary)" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="430" y1="114" x2="450" y2="114" stroke="var(--primary)" stroke-width="2" marker-end="url(#arr)" />
+              <line x1="659" y1="114" x2="679" y2="114" stroke="var(--primary)" stroke-width="2" marker-end="url(#arr)" />
+
+              <!-- 底部经验回流闭环 -->
+              <path d="M 793 158 L 793 202 L 327 202 L 327 160" fill="none" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)" />
+              <rect x="405" y="186" width="315" height="28" rx="14" fill="var(--card)" stroke="var(--primary)" />
+              <text x="562" y="204" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">
+                ↺ M5 结项实绩回流：设备实际人天 & 最终成本 → 双轨报价台账 & 标准库校准
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 点击查看 9 大已建模块详情 -->
+        <div class="card stack" style="gap:12px;">
+          <div class="row-between">
+            <h2 class="h3">已落地的 9 大功能模块清单（点击任意模块查看详细机制与数据表）</h2>
+            <span class="xs muted">点击下方卡片切换详情</span>
+          </div>
+          <div id="arch-modules-grid" class="grid-3"></div>
+          <div id="arch-module-detail" class="box stack" style="gap:8px;"></div>
+        </div>
+
+        <!-- 三条铁律恒等式 -->
+        <div class="card stack" style="gap:10px;">
+          <h2 class="h3">系统底层财务铁律（零浮点误差保障）</h2>
+          <div class="grid-3">
+            <div class="box">
+              <div class="xs font-bold" style="color:var(--primary);font-weight:700;">铁律 1 · 微单位整数金额（BigInt）</div>
+              <p class="xs muted" style="margin-top:4px;">所有金额、汇率、税率按 <code>1 = 1,000,000</code> 微单位整数存储运算，跨月权重分摊采用最大余数法，彻底杜绝 0.01 元尾差漂移。</p>
+            </div>
+            <div class="box">
+              <div class="xs" style="color:var(--ok);font-weight:700;">铁律 2 · 防跳变四层成本恒等式</div>
+              <p class="xs muted" style="margin-top:4px;"><code>Open PO = max(0, PO - 已到票)</code>；<code>可用余额 = BAC - (AC + Open PO)</code>；<code>EAC = AC + Open PO + 未承诺 ETC</code>。下 PO 到开票全程平滑无断崖。</p>
+            </div>
+            <div class="box">
+              <div class="xs" style="color:var(--warn);font-weight:700;">铁律 3 · 四表对账零差额 + 原始基线锁死</div>
+              <p class="xs muted" style="margin-top:4px;">导出财务报告中 Sheet 1 总览 = Sheet 2 科目汇总 = Sheet 4 活动月度底稿（对账差额恒为 <code>0.00</code>）；原始基准 <code>v1</code> 由数据库触发器永久防篡改。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 2: 八步业务流 & 10 条信息主线全链路追踪 -->
+    <!-- ================================================================= -->
+    <section role="tabpanel" id="panel-flow" aria-labelledby="tab-flow" hidden>
+      <div class="stack">
+        <div class="card stack" style="gap:10px;">
+          <div class="row-between">
+            <span class="sm" style="font-weight:700;">第一步：点选一条「信息主线」，看它从售前到结项穿过哪几个阶段</span>
+            <span id="thread-badge" class="badge badge-pri mono">全部主线</span>
+          </div>
+          <div id="thread-pills" class="pill-wrap"></div>
+          <div id="thread-insight" class="box xs"></div>
+        </div>
+
+        <div class="card stack" style="gap:10px;">
+          <div class="row-between">
+            <span class="sm" style="font-weight:700;">第二步：点击任意阶段卡片（S1–S8），查看该步的继承关系、转换公式与待理清边界</span>
+            <span class="xs muted mono">S1 → S2 → S3 → S4 → S5 → S6 → S7 ↺ S8</span>
+          </div>
+          <div id="stages-grid" class="grid-4"></div>
+        </div>
+
+        <div id="stage-detail" class="card stack" style="gap:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 3: 一笔钱从头到尾实时数值推演沙盘 -->
+    <!-- ================================================================= -->
+    <section role="tabpanel" id="panel-sim" aria-labelledby="tab-sim" hidden>
+      <div class="sim-layout">
+        <!-- 左：触控滑块参数台 -->
+        <div class="card stack" style="gap:12px;">
+          <div class="row-between" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+            <h2 class="h3">项目全周期参数推演台</h2>
+            <button type="button" class="btn btn-sm" id="sim-reset">重置典型案例</button>
+          </div>
+
+          <div class="box stack" style="gap:8px;">
+            <div class="xs" style="font-weight:700;">① 售前 RFQ & 报价测算输入（USD）</div>
+            <label class="xs">
+              <div class="row-between"><span class="muted">自动机台数（单台基准 PM 4d / Sup 12d / Labor 20d）</span><strong id="v-eq" class="mono">2 台</strong></div>
+              <input id="s-eq" type="range" min="1" max="5" step="1" value="2" />
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">厂房难度系数（旧厂房/上二楼放大现场人天）</span><strong id="v-fac" class="mono">1.20x</strong></div>
+              <input id="s-fac" type="range" min="1.0" max="1.5" step="0.05" value="1.2" />
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">本地配套件 + 吊车叉车 + 运费（002/004/005）</span><strong id="v-ext" class="mono">$18,000</strong></div>
+              <input id="s-ext" type="range" min="0" max="50000" step="2000" value="18000" />
+            </label>
+          </div>
+
+          <div class="box stack" style="gap:8px;">
+            <div class="xs" style="font-weight:700;">② 销售实际签单 & 管理层核定可用预算（BAC）</div>
+            <label class="xs">
+              <div class="row-between"><span class="muted">销售签约折扣率（相对报价不含税净价）</span><strong id="v-disc" class="mono">92%</strong></div>
+              <input id="s-disc" type="range" min="75" max="115" step="1" value="92" />
+            </label>
+            <label class="xs">
+              <span class="muted">可用预算（BAC）核定模式（对应决策 Q1）：</span>
+              <select id="s-mode" class="select" style="margin-top:4px;">
+                <option value="lock_cost">模式 A：保底成本型（BAC = 报价底价 + 风险金，让利只减毛利）</option>
+                <option value="proportional">模式 B：同比压缩型（销售打几折，执行预算同步压几折）</option>
+                <option value="target_margin">模式 C：目标毛利倒推型（锁死 18% 毛利倒推预算池）</option>
+              </select>
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">核定风险准备金（008 Contingency）</span><strong id="v-cont" class="mono">$5,000</strong></div>
+              <input id="s-cont" type="range" min="0" max="20000" step="1000" value="5000" />
+            </label>
+          </div>
+
+          <div class="box stack" style="gap:8px;">
+            <div class="xs" style="font-weight:700;">③ 执行期采购承诺、实绩花费与剩余预测（第 4 月末）</div>
+            <label class="xs">
+              <div class="row-between"><span class="muted">已签采购 PO 总额（外包/吊装/本地件）</span><strong id="v-po" class="mono">$32,000</strong></div>
+              <input id="s-po" type="range" min="0" max="80000" step="2000" value="32000" />
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">其中已到发票比例（转入 AC，其余为 Open PO）</span><strong id="v-inv" class="mono">50%</strong></div>
+              <input id="s-inv" type="range" min="0" max="100" step="10" value="50" />
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">已发生自有工时与差旅报销实绩（直接入 AC）</span><strong id="v-lab" class="mono">$26,000</strong></div>
+              <input id="s-lab" type="range" min="0" max="90000" step="2000" value="26000" />
+            </label>
+            <label class="xs">
+              <div class="row-between"><span class="muted">后续阶段预计还需花的非 PO 费用（剩余 ETC）</span><strong id="v-etc" class="mono">$24,000</strong></div>
+              <input id="s-etc" type="range" min="0" max="70000" step="2000" value="24000" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 右：六道账面瀑布 & 权责 vs 现金流双轨图 -->
+        <div class="stack">
+          <div id="sim-kpis" class="grid-6"></div>
+
+          <div class="card stack" style="gap:10px;">
+            <div class="row-between">
+              <h3 class="h3">同一项目从头到尾 6 道金额口径横向对照</h3>
+              <span id="sim-status" class="badge"></span>
+            </div>
+            <div id="sim-bars" class="stack" style="gap:9px;"></div>
+            <div id="sim-eq-box" class="box xs mono"></div>
+          </div>
+
+          <div class="card stack" style="gap:8px;">
+            <h3 class="h3">月度「权责成本消耗」vs「累计净现金流余额」双轨错位图（M1–M6）</h3>
+            <p class="xs muted">柱状为当月消耗预算（含 25–24 截账日切分），折线为银行累计净现金（按 30% 预付 / 40% 发货 / 30% 终验收款，红点代表需公司垫资月份）。</p>
+            <div id="sim-svg" style="overflow-x:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 4: 控费颗粒度三方案对比 & 001–009 统一科目映射矩阵 -->
+    <!-- ================================================================= -->
+    <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
+      <div class="stack">
+        <div class="card stack" style="gap:12px;">
+          <div>
+            <h2 class="h3">关键架构取舍：预算与实绩颗粒度绑在哪一层最顺手？</h2>
+            <p class="xs muted">点击对比三种方案在「排期预测联动」、「PM 日常报销工作量」与「结项单机人天回流」上的真实表现：</p>
+          </div>
+          <div id="gran-cards" class="grid-3"></div>
+          <div id="gran-verdict" class="box xs"></div>
+        </div>
+
+        <div class="card stack" style="gap:10px;">
+          <div>
+            <h2 class="h3" id="tbl-cap">公司标准成本科目（001–009 + 回溯收费）全生命周期贯通总表</h2>
+            <p class="xs muted">左右滑动可完整查看每个科目从 RFQ → 报价 → 阶段预测 → 采购/实绩 → 现金流 → 结项回流的精确落位（首列吸顶锁定）。</p>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tbl-cap">
+            <table>
+              <thead>
+                <tr>
+                  <th>成本科目</th>
+                  <th>S1 请求报价 (RFQ)</th>
+                  <th>S2 售前报价测算</th>
+                  <th>S4 预测工序与账期</th>
+                  <th>S5 实绩 AC 来源</th>
+                  <th>S6 现金流流出时点</th>
+                  <th>S8 结项回流沉淀指标</th>
+                </tr>
+              </thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- TAB 5: 待拍板的 8 项业务决策树（Q1–Q8，离线持久化 + 同步书架问题本） -->
+    <!-- ================================================================= -->
+    <section role="tabpanel" id="panel-rules" aria-labelledby="tab-rules" hidden>
+      <div class="stack">
+        <div class="card row-between">
+          <div>
+            <h2 class="h3">待你拍板的 8 条全链路贯通业务规则（Q1–Q8）</h2>
+            <p class="xs muted">所有点选与备注在 iPad 离线状态下自动保存；定好后可一键复制 Markdown 发回对话，或把待斟酌项一键推入书架「离线问题本」。</p>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="btn btn-sm" id="btn-reset-rules">恢复推荐默认</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-push-to-q">记入离线问题本</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-copy-rules">复制我的决策结论</button>
+          </div>
+        </div>
+
+        <div id="rules-toast" class="box xs" hidden style="color:var(--ok);font-weight:700;"></div>
+
+        <!-- 8 节点决策树路径总览 -->
+        <div class="card stack" style="gap:10px;">
+          <div class="row-between">
+            <span class="xs" style="font-weight:700;">全链路 8 节点决策树（点击节点定位卡片，切换选项实时查看组合出的系统形态）：</span>
+            <span id="save-indicator" class="xs muted mono">离线自动保存已启用</span>
+          </div>
+          <div id="tree-nodes" class="grid-8"></div>
+          <div id="tree-impact" class="box xs"></div>
+        </div>
+
+        <!-- 8 张决策卡 -->
+        <div id="rules-cards" class="grid-2"></div>
+
+        <!-- Markdown 实时结论预览 -->
+        <div class="card stack" style="gap:8px;">
+          <div class="xs muted" style="font-weight:700;">实时决策清单 Markdown 预览（可随时复制发回）：</div>
+          <pre id="rules-md" class="box xs mono" style="margin:0;white-space:pre-wrap;overflow-x:auto;"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 右下角悬浮「+ 记个问题」按钮（与总书架共享 cb_pm_questions_v1） -->
+  <button type="button" class="fab-q" id="fab-open-q">
+    📝 + 记个问题 (<span id="fab-q-count">0</span>)
+  </button>
+
+  <!-- 离线问题本抽屉弹窗 -->
+  <div class="modal-backdrop" id="q-modal" hidden>
+    <div class="modal-sheet stack" style="gap:12px;">
+      <div class="row-between">
+        <div>
+          <h2 class="h3">📝 iPad 书架全局离线问题本</h2>
+          <p class="xs muted">与整个 AGY 书架共享同一套离线存储（<code>cb_pm_questions_v1</code>），返回书架主页也会自动汇总显示。</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-close-q">关闭</button>
+      </div>
+
+      <div class="box stack" style="gap:8px;">
+        <div class="grid-2">
+          <input id="q-ctx" class="input" placeholder="关联模块/决策号（如 Q1 签单预算 / S6 现金流）" />
+          <label class="row-between xs" style="padding:0 6px;">
+            <span>标记为重点待拍板 🔥</span>
+            <input type="checkbox" id="q-urgent" style="width:18px;height:18px;" />
+          </label>
+        </div>
+        <textarea id="q-text" class="textarea" placeholder="写下你在 iPad 阅读或推演时想到的新场景、例外情况或修改意见..."></textarea>
+        <div class="row-between">
+          <button type="button" class="btn btn-sm" id="btn-copy-all-q">复制全部问题 Markdown</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-add-q">+ 保存到离线问题本</button>
+        </div>
+      </div>
+
+      <div class="xs muted" style="font-weight:700;">已记录条目（共 <span id="list-q-count">0</span> 条）：</div>
+      <div id="q-list" class="stack" style="gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ========= 1. 共享深浅色主题（与总书架共用 cb_pm_theme_v1） ========= */
+    (() => {
+      const THEME_KEY = "cb_pm_theme_v1";
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const isDark = cur === "dark" || (!cur && sysDark);
+        const next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      });
+    })();
+
+    /* ========= 2. 顶部 5 大页签切换 ========= */
+    const tabBtns = Array.from(document.querySelectorAll("#main-tabs [role='tab']"));
+    function activateTab(targetBtn, focusIt) {
+      tabBtns.forEach((btn) => {
+        const sel = btn === targetBtn;
+        btn.setAttribute("aria-selected", sel ? "true" : "false");
+        btn.tabIndex = sel ? 0 : -1;
+        const panel = document.getElementById(btn.dataset.panel);
+        if (panel) panel.hidden = !sel;
+      });
+      if (focusIt) targetBtn.focus();
+      targetBtn.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    tabBtns.forEach((btn, i) => {
+      btn.addEventListener("click", () => activateTab(btn, false));
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const next = e.key === "ArrowRight" ? (i + 1) % tabBtns.length : (i - 1 + tabBtns.length) % tabBtns.length;
+          activateTab(tabBtns[next], true);
+        }
+      });
+    });
+    document.getElementById("btn-jump-rules").addEventListener("click", () => {
+      activateTab(document.getElementById("tab-rules"), false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    /* ========= 3. TAB 1 数据：已建成的 9 大功能模块全景 ========= */
+    const ARCH_MODULES = [
+      {
+        tag: "全局底座",
+        title: "0. 汇率与四类费率中心 (/settings)",
+        tables: "fx_table, fx_table_rate, staff_rate_card, equipment_rental_rate, tax_markup_template",
+        summary: "双层汇率体系（月度 USD=1 标准全矩阵 + 自定义锁汇表 + Excel 导入）与四类费率卡（多国籍 PM/Supervisor 现场/路途/补贴/机票及每条目专属报销截账日、承包商日率、A/B/C/D 机具租赁、VAT/集团加成模板）。"
+      },
+      {
+        tag: "售前 1",
+        title: "1. 请求报价 RFQ 与请求台账 (/quotes/requests)",
+        tables: "quote_request, quote_request_equipment",
+        summary: "由应用工程师（AE）或销售填报：自动生成请求单号、关联商机号、签约主体、设备清单（区分 BU / 客户自备 / 本地提供）、PM/Sup/Labor × 7 阶段范围矩阵，以及厂房新旧/二楼/吊车叉车/地面保护/固废问卷，一键生成报价单并自动识别风险。"
+      },
+      {
+        tag: "售前 2",
+        title: "2. 售前标准参照库 (/quotes/reference)",
+        tables: "quote_contracting_entity, quote_manday_norm, quote_region_item, quote_condition_template",
+        summary: "维护各法人签约主体的跨国 Markup 与服务/材料 VAT 矩阵、各机型配置的建议人天定额库、各国本地配套件/现场特色杂费库，以及中英双语范围与除外澄清模板；接收结项实绩 ≥15% 偏差校准建议。"
+      },
+      {
+        tag: "售前 3",
+        title: "3. 报价计算与双视图工作台 (/quotes/[code])",
+        tables: "quote, quote_equipment, quote_equipment_calc, quote_equipment_extra, quote_condition_item",
+        summary: "按单台设备精确测算 PM、Supervisor（现场×全局难度系数 + 路途 + 机票）、本地零报销培训、承包商工时、手册与本地配套件；支持「给销售视图（隐藏内部加成）」与「内部核对视图」一键切换、多版本升版锁定与中英双语 Excel 导出。"
+      },
+      {
+        tag: "售前 4",
+        title: "4. 报价版本与实绩双轨台账 (/quotes/ledger)",
+        tables: "quote_ledger, quote_ledger_equipment",
+        summary: "每次归档生成唯一 UID（QuoteId-vN），完整冻结设备、人天费率与澄清条件快照；支持按安装国家、机型、签约主体、是否含吊车过滤检索，并自动汇总命中记录的「报价人天均值 vs 已结项实绩均值」。"
+      },
+      {
+        tag: "执行 M1",
+        title: "5. M1 项目主档、商业桥接与设备树 (/projects/[code])",
+        tables: "project, contract, contract_payment_plan, po_payment_plan, wbs_node",
+        summary: "通过「签单转化向导」把报价一键转为正式项目：记录原报价底价 vs 实际签约合同额 vs 核定风险金，自动生成客户收款里程碑，并将每台设备自动展开为 9 道标准安装工序（L1→L2→L3）与 8 条串联依赖。"
+      },
+      {
+        tag: "执行 M2",
+        title: "6. M2 四视图交互甘特图与资源排程 (/schedule)",
+        tables: "wbs_dependency, baseline_revision, wbs_resource_plan",
+        summary: "支持「实际/预测、基线、基线 vs 当前高亮差异、表格明细」四视图；画布直接拖拽连线改依赖与延迟、增删移动工序、绑定多国籍复合资源（按天正算或按总价反推），内置关键路径（CPM）重算与永久只读 v1 原始基线保护。"
+      },
+      {
+        tag: "执行 M3",
+        title: "7. M3 四层成本台账、采购与实绩中心 (/cost)",
+        tables: "budget_line, purchase_order, po_invoice, actual_entry, project_fee_item",
+        summary: "统一核算核定预算 BAC、已签 PO、实绩 AC（强制关联 PO 的供应商发票 + 支持角色/人天批量 Excel 导入的工时与直接报销）、未到票 Open PO 及【剩余自由可用余额】，动态重算跨国 Markup 与增值税。"
+      },
+      {
+        tag: "执行 M4 & M5",
+        title: "8. M4 滚动预测/现金流 & M5 结项复盘 (/forecast, /closeout)",
+        tables: "forecast_override, forecast_snapshot, project_closeout, project_closeout_equipment",
+        summary: "M4 联动甘特图与费率卡报销截账日生成月度预测、AC 凭证穿透、权责 vs 现金流双轨表（含未来非 PO 人工流出）、EVM S 曲线与 4-Sheet 零差额 Excel；M5 完成三算对比、结项合规自检与设备实际人天校准并自动回流售前台账。"
+      }
+    ];
+
+    let curArchIdx = 5;
+    function renderArch() {
+      const grid = document.getElementById("arch-modules-grid");
+      grid.innerHTML = "";
+      ARCH_MODULES.forEach((m, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sel-card";
+        btn.dataset.active = idx === curArchIdx ? "true" : "false";
+        btn.innerHTML =
+          '<div class="row-between"><span class="badge badge-pri">' + m.tag + '</span><span class="xs muted mono">#' + (idx + 1) + '</span></div>' +
+          '<div class="sm" style="font-weight:700;margin-top:6px;">' + m.title + '</div>';
+        btn.addEventListener("click", () => { curArchIdx = idx; renderArch(); });
+        grid.appendChild(btn);
+      });
+      const cur = ARCH_MODULES[curArchIdx];
+      document.getElementById("arch-module-detail").innerHTML =
+        '<div class="row-between"><strong class="sm">' + cur.title + '</strong><span class="xs mono muted">核心表：' + cur.tables + '</span></div>' +
+        '<p class="sm muted">' + cur.summary + '</p>';
+    }
+
+    /* ========= 4. TAB 2 数据：10 条信息主线 & 8 步业务流 ========= */
+    const THREADS = [
+      { id: "all", label: "全部主线", stages: [1,2,3,4,5,6,7,8], insight: "完整闭环靠 4 座桥梁咬合：① RFQ 需求矩阵 → 报价测算；② 报价底价/总价 → 签约合同额与核定可用预算 BAC；③ 可用预算 BAC → 工序月度预测、PO/实绩余额与双轨现金流；④ 结项实绩 → 下次新报价参照。" },
+      { id: "id", label: "① 单号身份链", stages: [1,2,3,7,8], insight: "RFQ 请求单号 + 商机号 → 报价台账 UID（QuoteId-vN）→ 正式项目号 + 销售合同号。立项时把三组 ID 互锁，执行期和结项后均可一键穿透回最初那版报价快照。" },
+      { id: "eq", label: "② 设备与供货边界", stages: [1,2,3,4,5,7,8], insight: "AE 填报的设备清单（名称/型号/数量/提供方：BU、客户或本地）是全链路骨架：在 S2 承载单机人天测算，在 S3 展开为 L2 设备节点与 9 道工序，在 S7/S8 汇总单机实际人天回流。" },
+      { id: "scope", label: "③ 7阶段范围矩阵", stages: [1,2,3,4], insight: "PM / Supervisor / Labor × 7 阶段（FAT、卸货、就位、安装、调试、Validation、陪产）既生成报价包含/除外条款，又决定立项后甘特图哪些工序分配预算、哪些标为客户自理。" },
+      { id: "site", label: "④ 厂房条件与风险", stages: [1,2,3,7,8], insight: "新旧厂房、空间局促、上二楼、吊车叉车、地面保护、固废处理：S1 勾选 → S2 派生风险系数与吊装杂费 → S3 核定 008 风险金 → S7 验证真实超支天数并打标签回流。" },
+      { id: "manday", label: "⑤ 人天×费率×实绩工时", stages: [2,3,4,5,7,8], insight: "S2 区分现场日率（Onsite）、路途日率（Travel）、日补贴与机票 → S3 零失真拆入工序资源计划 → S4 补贴按 25–24 截账日跨月排预测 → S5 采工时/人天 → S8 形成报价 vs 实绩双轨人天基准。" },
+      { id: "mat", label: "⑥ 材料/设备/运费采购链", stages: [1,2,3,4,5,6], insight: "RFQ 额外项 → 报价归入本地件(002)/运费(004)/现场杂费(005) → 执行期签 PO 锁可用额度(Open PO) → 到票转实绩 AC → 按付款计划驱动现金流出。" },
+      { id: "comm", label: "⑦ 商业折让与可用预算", stages: [2,3,5,7], insight: "严格区分【对外签约合同额（决定收入与毛利）】与【内部核定可用预算 BAC（决定 PM 花钱红线）】，避免销售商务打折后糊涂账导致分不清是卖便宜了还是执行花超了。" },
+      { id: "time", label: "⑧ 截账日与现金流时间轴", stages: [3,4,5,6], insight: "同一笔业务区分三条时间线：① 工序施工日；② 财务权责入账月（差旅按 25–24 截账日、采购按发票日）；③ 银行收付日（客户里程碑回款 vs 供应商账期 + 非 PO 人工流出），精准暴露垫资缺口月。" },
+      { id: "loop", label: "⑨ 结项复盘回流复利", stages: [7,8,2], insight: "项目关闭后自动把每台设备的真实人天和总成本挂回报价台账，让台账从“只记当初怎么报”升级为“当初怎么报 vs 实际花多少”，并对偏差 ≥15% 的标准定额推送校准建议。" }
+    ];
+
+    const STAGES = [
+      { no: 1, code: "S1", title: "请求报价 (RFQ)", actor: "AE / 销售", q: "装什么设备？现场条件如何？边界归谁？", up: ["客户询盘与技术方案", "商机编号"], act: ["填客户、安装地、签约法人主体", "录设备清单（名称/型号/数量/提供方：BU、客户、本地）", "勾 PM/Sup/Labor × 7 阶段矩阵 + 额外材料/设备/运费 + 厂房问卷"], rule: "将厂房条件（如旧厂房、上二楼、需雇吊车）自动映射为风险清单与费用建议，一键推入报价单免重录。", down: ["报价单抬头草稿", "报价设备清单", "自动风险提示与范围条款初稿"], warn: "思考点：客户自备设备虽不采购，但是否需要在 RFQ 上标记“需我方联调接口”以分配少量督导工时？" },
+      { no: 2, code: "S2", title: "报价测算 & 版本台账", actor: "售前报价员 / PM", q: "每台设备要多少人天与杂费？底价与对外价多少？", up: ["S1 的 RFQ 全套设备与现场范围", "S8 回流的历史双轨台账与人天定额库"], act: ["按机型匹配基准人天，微调现场/路途天数、趟次与全局难度系数", "配置本地配套件、吊车叉车、手册与中英澄清条款", "锁定版本并归档台账（UID = QuoteId-vN）"], rule: "原币费率 × 人天 → 折算报价币底价（Base）→ 跨国自动加集团 Markup → 按服务/材料税率算 VAT → 归档完整快照。", down: ["销售版/内部版 Excel 报价单", "可多维检索的报价版本台账快照"], warn: "思考点：同一商机报了 v1/v2/v3 多版时，台账统计平均人天默认只算“最终锁定/中标版”更干净。" },
+      { no: 3, code: "S3", title: "签单转化 & 预算核定", actor: "销售 + 管理层 + PM", q: "实际签了多少钱？批给 PM 的可用预算 BAC 是多少？", up: ["S2 中标报价单（底价 Base / 含税价 Gross / 分设备人天）"], act: ["在签单向导录入实际签约合同额、合同号与收款里程碑（如 30/40/20/10）", "核定可用预算模式并批复 008 风险准备金", "冻结原始预算与排程基线 v1"], rule: "Onsite 与 Travel 日率、机票、材料(002)、运费(004)、安装(005)零失真拆入各设备对应工序；合同收入线与执行预算线正式分轨并保留原报价对照。", down: ["M1 客户合同与收款计划", "M2 设备 9 道工序甘特图", "M3 分科目核定预算 BAC"], warn: "关键桥梁：见页签 5 的 Q1——销售让利时，执行预算默认保底还是同步压缩，必须在此步留痕。" },
+      { no: 4, code: "S4", title: "阶段排期 & 滚动预测", actor: "项目经理 PM", q: "可用预算会在哪几个月、哪道工序花出去？", up: ["S3 工序级预算与资源计划", "费率卡绑定的报销截账日（如 25日–次月24日）"], act: ["在甘特图调整工序排期、依赖关系与完工百分比", "对特殊月份手改预测覆盖，月末冻结预测快照"], rule: "已过月份取真实 AC；未来月份将未花 ETC 按工期分摊到月，差旅日补贴按费率卡截账日精准切分跨月；排程变动自动标出待复核手改项。", down: ["活动×月份预测底稿（Sheet 4）", "科目×季/年财务预测（Sheet 2）", "EVM 挣值曲线"], warn: "思考点：见 Q3——RFQ 未包阶段（如不含卸货）在甘特图上置为 0 预算里程碑可防止费用错摊。" },
+      { no: 5, code: "S5", title: "采购承诺、实绩 & 余额", actor: "PM + 采购 + 财务", q: "已花多少？已签未付多少？手里还剩多少自由额度？", up: ["S3 核定预算 BAC（及获批变更预算）"], act: ["下达采购 PO 并关联付款计划", "登记 PO 到票 + 导入/录入工时（含角色与人天）及直接差旅报销"], rule: "已占用 = 实绩 AC + 未开票 Open PO；【剩余可用余额 = BAC - 已占用】（小于 0 立即红牌预警）；EAC = 已占用 + max(0, 可用余额)。", down: ["分科目/分设备剩余可用余额看板", "月度 AC 单元格原始凭证穿透"], warn: "思考点：见 Q4——日常超支卡口设在「项目×科目」层，既管住总盘子又允许同科目跨设备灵活调剂。" },
+      { no: 6, code: "S6", title: "权责成本 vs 现金流双轨", actor: "PM + 资金财务", q: "预算没超，但哪个月会出现现金流垫资缺口？", up: ["S3 合同收款里程碑（随甘特图自动漂移）", "S5 供应商付款计划 + S4 未来非 PO 人工差旅预测"], act: ["登记客户实收款与供应商实付款"], rule: "流出端自动合并「未付 PO 付款计划 + 独立税费 + 未来非 PO 人工差旅预计流出（自动剔除已排 PO 敞口防重算）」，并核算应付未付 AP（已到票 - 已付款）。", down: ["月度净现金流与最低资金余额预警（Sheet 3）", "AP 应付对账条"], warn: "思考点：见 Q6——本法人自有员工内部工时是否提供开关切换“全成本口径 / 纯外部银企收付口径”？" },
+      { no: 7, code: "S7", title: "项目关闭与三算复盘", actor: "PM + PMO", q: "最终赚了多少？哪台设备人天超了、根因是什么？", up: ["S2 原报价", "S3 合同额与核定 BAC", "S5 最终 AC 与实绩人天", "S6 实收实付现金"], act: ["核查 4 项结项自检（Open PO 清零、尾款闭环等）", "核准每台设备的最终实际 PM/Sup/培训/Labor 人天与趟次", "勾选偏差归因标签并填写复盘经验"], rule: "生成冻结的【报价 vs 核定预算 vs 最终实绩】三算对比单与真实合同毛利率，项目状态锁定为已结项（支持授权重开补录尾票）。", down: ["不可篡改结项复盘快照", "设备级结构化实绩人天与成本包"], warn: "执行期没拆细到单机的公共工时，可在此步由 PM 一次性核准确认，确保回流数据准确。" },
+      { no: 8, code: "S8", title: "回流新报价参照（闭环）", actor: "系统自动 + 售前审标", q: "下一单同地区同机型报价怎么直接站在真实数据上？", up: ["S7 结项设备级实际人天、成本与踩坑标签"], act: ["新报价时按地区+机型检索历史报价均值 vs 实际均值", "对偏差 ≥15% 的机型一键确认采纳更新标准人天定额库"], rule: "双层回流：台账自动挂接实绩（无售前报价直接立项的项目也自动生成实绩台账）；标准定额库仅推建议需人工确认，防止异常单污染标准。", down: ["下一轮 S2 报价的真实历史区间与风险预警"], warn: "思考点：见 Q8——在报价计算页选机型+国家时直接弹出历史实绩区间提示，体验最闭环。" }
+    ];
+
+    let curThread = "all";
+    let curStage = 3;
+    function renderFlow() {
+      const th = THREADS.find((t) => t.id === curThread) || THREADS[0];
+      document.getElementById("thread-badge").textContent = th.label + "（覆盖 " + th.stages.length + " 步）";
+      document.getElementById("thread-insight").innerHTML = "<strong>贯通逻辑：</strong><span class='muted'>" + th.insight + "</span>";
+
+      const pills = document.getElementById("thread-pills");
+      pills.innerHTML = "";
+      THREADS.forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pill" + (t.id === curThread ? " active" : "");
+        b.textContent = t.label;
+        b.addEventListener("click", () => {
+          curThread = t.id;
+          if (!t.stages.includes(curStage)) curStage = t.stages[0];
+          renderFlow();
+        });
+        pills.appendChild(b);
+      });
+
+      const grid = document.getElementById("stages-grid");
+      grid.innerHTML = "";
+      STAGES.forEach((s) => {
+        const hit = th.stages.includes(s.no);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "sel-card";
+        card.dataset.active = s.no === curStage ? "true" : "false";
+        card.dataset.dim = hit ? "false" : "true";
+        card.innerHTML =
+          '<div class="row-between"><span class="badge mono">' + s.code + '</span><span class="xs muted">' + s.actor + '</span></div>' +
+          '<div class="sm" style="font-weight:700;margin-top:5px;">' + s.title + '</div>' +
+          '<div class="xs muted" style="margin-top:3px;">' + s.q + '</div>';
+        card.addEventListener("click", () => { curStage = s.no; renderFlow(); });
+        grid.appendChild(card);
+      });
+
+      const st = STAGES.find((x) => x.no === curStage) || STAGES[0];
+      document.getElementById("stage-detail").innerHTML =
+        '<div class="row-between" style="border-bottom:1px solid var(--border);padding-bottom:10px;">' +
+          '<div><div class="xs mono muted">' + st.code + ' · 责任角色：' + st.actor + '</div><div class="h2" style="margin-top:2px;">' + st.title + ' —— ' + st.q + '</div></div>' +
+          '<div class="top-actions">' +
+            '<button type="button" class="btn btn-sm" id="st-prev">← 上一步</button>' +
+            '<button type="button" class="btn btn-sm" id="st-next">下一步 →</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-3">' +
+          '<div class="box"><div class="xs" style="font-weight:700;">① 自动继承自上游（免重填）</div><ul class="clean">' + st.up.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' +
+          '<div class="box"><div class="xs" style="font-weight:700;">② 本阶段人工输入 / 决策</div><ul class="clean">' + st.act.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' +
+          '<div class="box"><div class="xs" style="font-weight:700;">③ 向下游输出产物</div><ul class="clean">' + st.down.map(x => '<li>' + x + '</li>').join('') + '</ul></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="box"><div class="xs" style="font-weight:700;color:var(--primary);">核心口径转换规则</div><p class="xs muted" style="margin-top:4px;">' + st.rule + '</p></div>' +
+          '<div class="box" style="border-left:3px solid var(--warn);"><div class="xs" style="font-weight:700;color:var(--warn);">重点关注的业务边界</div><p class="xs muted" style="margin-top:4px;">' + st.warn + '</p></div>' +
+        '</div>';
+
+      document.getElementById("st-prev").addEventListener("click", () => { curStage = curStage > 1 ? curStage - 1 : 8; renderFlow(); });
+      document.getElementById("st-next").addEventListener("click", () => { curStage = curStage < 8 ? curStage + 1 : 1; renderFlow(); });
+    }
+
+    /* ========= 5. TAB 3：实时财务与现金流沙盘推演 ========= */
+    const fmtUsd = (n) => (n < 0 ? "-$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
+
+    function renderSim() {
+      const eq = Number(document.getElementById("s-eq").value);
+      const fac = Number(document.getElementById("s-fac").value);
+      const ext = Number(document.getElementById("s-ext").value);
+      const disc = Number(document.getElementById("s-disc").value);
+      const mode = document.getElementById("s-mode").value;
+      const cont = Number(document.getElementById("s-cont").value);
+      const po = Number(document.getElementById("s-po").value);
+      const invPct = Number(document.getElementById("s-inv").value);
+      const lab = Number(document.getElementById("s-lab").value);
+      const remEtc = Number(document.getElementById("s-etc").value);
+
+      document.getElementById("v-eq").textContent = eq + " 台";
+      document.getElementById("v-fac").textContent = fac.toFixed(2) + "x";
+      document.getElementById("v-ext").textContent = fmtUsd(ext);
+      document.getElementById("v-disc").textContent = disc === 100 ? "100% (平价)" : disc < 100 ? disc + "% (让利" + (100 - disc) + "%)" : disc + "% (溢价)";
+      document.getElementById("v-cont").textContent = fmtUsd(cont);
+      document.getElementById("v-po").textContent = fmtUsd(po);
+      document.getElementById("v-inv").textContent = invPct + "%";
+      document.getElementById("v-lab").textContent = fmtUsd(lab);
+      document.getElementById("v-etc").textContent = fmtUsd(remEtc);
+
+      const perPm = 4 * 900 + 1200;
+      const perSup = Math.round(12 * fac * 1150 + 3800);
+      const perLab = Math.round(20 * fac * 280);
+      const baseCost = eq * (perPm + perSup + perLab) + ext;
+      const quoteNet = Math.round(baseCost * 1.08);
+      const quoteGross = Math.round(quoteNet * 1.06);
+
+      const contractNet = Math.round((quoteNet * disc) / 100);
+      const contractGross = Math.round(contractNet * 1.06);
+
+      let bac = baseCost + cont;
+      if (mode === "proportional") bac = Math.round((baseCost * disc) / 100) + cont;
+      else if (mode === "target_margin") bac = Math.round(contractNet * 0.82) + cont;
+
+      const invAc = Math.round((po * invPct) / 100);
+      const openPo = po - invAc;
+      const ac = invAc + lab;
+      const occupied = ac + openPo;
+      const avail = bac - occupied;
+      const eac = occupied + remEtc;
+      const variance = bac - eac;
+      const margin = contractNet - eac;
+      const marginPct = contractNet > 0 ? ((margin / contractNet) * 100).toFixed(1) : "0.0";
+
+      const kpis = [
+        { k: "① 报价测算底价", v: fmtUsd(baseCost), s: "对外净价 " + fmtUsd(quoteNet), c: "" },
+        { k: "② 实际签约净额", v: fmtUsd(contractNet), s: "含税合同 " + fmtUsd(contractGross), c: "var(--primary)" },
+        { k: "③ 核定可用预算 BAC", v: fmtUsd(bac), s: "含风险金 " + fmtUsd(cont), c: "" },
+        { k: "④ 已占用 (AC+Open)", v: fmtUsd(occupied), s: "AC " + fmtUsd(ac) + " / Open " + fmtUsd(openPo), c: "var(--warn)" },
+        { k: "⑤ 剩余可用余额", v: fmtUsd(avail), s: avail < 0 ? "⚠ 已超额占用！" : "自由可批额度", c: avail < 0 ? "var(--err)" : "var(--primary)" },
+        { k: "⑥ 预计结余 & 毛利率", v: fmtUsd(variance) + " (" + marginPct + "%)", s: "完工估算 EAC " + fmtUsd(eac), c: variance < 0 ? "var(--err)" : "var(--ok)" }
+      ];
+      document.getElementById("sim-kpis").innerHTML = kpis.map(x =>
+        '<div class="card" style="padding:12px;">' +
+          '<div class="xs muted">' + x.k + '</div>' +
+          '<div class="mono" style="font-size:15px;font-weight:800;margin-top:3px;' + (x.c ? 'color:' + x.c : '') + '">' + x.v + '</div>' +
+          '<div class="xs muted" style="margin-top:2px;">' + x.s + '</div>' +
+        '</div>'
+      ).join("");
+
+      const st = document.getElementById("sim-status");
+      if (variance < 0 || avail < 0) {
+        st.className = "badge badge-err";
+        st.textContent = variance < 0 ? "超支预警：预计超预算 " + fmtUsd(-variance) : "额度预警：已占用超出 BAC";
+      } else {
+        st.className = "badge badge-ok";
+        st.textContent = "受控：预计预算结余 " + fmtUsd(variance);
+      }
+
+      const maxV = Math.max(quoteGross, contractGross, bac, eac, 1);
+      const bars = [
+        { n: "售前报价底价 (Quote Base)", v: baseCost, c: "var(--c1)" },
+        { n: "售前对外不含税价 (Quote Net)", v: quoteNet, c: "var(--c2)" },
+        { n: "销售签约不含税净额 (Contract Net)", v: contractNet, c: "var(--c3)" },
+        { n: "PM 核定可用预算 (Approved BAC)", v: bac, c: "var(--primary)" },
+        { n: "当前已占用 (实绩 AC + 未到票 Open PO)", v: occupied, c: avail < 0 ? "var(--err)" : "var(--warn)" },
+        { n: "预计完工总成本 (EAC)", v: eac, c: variance < 0 ? "var(--err)" : "var(--ok)" }
+      ];
+      document.getElementById("sim-bars").innerHTML = bars.map(b => {
+        const w = Math.min(100, Math.max(2, Math.round((b.v / maxV) * 100)));
+        return '<div><div class="row-between xs"><span class="muted">' + b.n + '</span><strong class="mono">' + fmtUsd(b.v) + '</strong></div>' +
+          '<div class="bar-track" style="margin-top:4px;"><div class="bar-fill" style="width:' + w + '%;background:' + b.c + ';"></div></div></div>';
+      }).join("");
+
+      document.getElementById("sim-eq-box").textContent =
+        "三算分离校验：商务让利 (" + fmtUsd(contractNet - quoteNet) + ") ｜ 执行预算结余/超支 (" + fmtUsd(variance) + ") ｜ 可用余额 = BAC(" + fmtUsd(bac) + ") - AC(" + fmtUsd(ac) + ") - OpenPO(" + fmtUsd(openPo) + ") = " + fmtUsd(avail);
+
+      // SVG 月度双轨图
+      const months = ["M1 立项", "M2 制造", "M3 到场", "M4 安装", "M5 调试", "M6 终验"];
+      const mCost = [
+        Math.round(ac * 0.1), Math.round(ac * 0.16), Math.round(ac * 0.34), ac - Math.round(ac * 0.6),
+        Math.round((openPo + remEtc) * 0.65), (openPo + remEtc) - Math.round((openPo + remEtc) * 0.65)
+      ];
+      const cIn = [Math.round(contractGross * 0.3), 0, Math.round(contractGross * 0.4), 0, 0, contractGross - Math.round(contractGross * 0.7)];
+      const cOut = [Math.round(eac * 0.08), Math.round(eac * 0.22), Math.round(eac * 0.18), Math.round(eac * 0.22), Math.round(eac * 0.20), eac - Math.round(eac * 0.9)];
+      let cum = 0;
+      const cumArr = months.map((_, i) => { cum += cIn[i] - cOut[i]; return cum; });
+
+      const W = 620, H = 205, pL = 54, pR = 18, pT = 24, pB = 30;
+      const pW = W - pL - pR, pH = H - pT - pB;
+      const maxAbs = Math.max(...mCost, ...cumArr.map(x => Math.abs(x)), 10000);
+      const zY = pT + pH * 0.58;
+      const sP = (zY - pT) / maxAbs, sN = (pT + pH - zY) / maxAbs;
+      const yOf = (v) => v >= 0 ? zY - v * sP : zY + Math.abs(v) * sN;
+      const step = pW / months.length;
+
+      let rects = "", pts = [], dots = "";
+      months.forEach((m, i) => {
+        const cx = pL + step * (i + 0.5);
+        const top = yOf(mCost[i]);
+        rects += '<rect x="' + (cx - 12) + '" y="' + top + '" width="24" height="' + Math.max(2, zY - top) + '" rx="3" fill="var(--c2)" opacity="' + (i <= 3 ? "0.9" : "0.45") + '" />';
+        rects += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m + '</text>';
+        const py = yOf(cumArr[i]);
+        pts.push(cx + "," + py);
+        const neg = cumArr[i] < 0;
+        dots += '<circle cx="' + cx + '" cy="' + py + '" r="4.5" fill="' + (neg ? "var(--err)" : "var(--primary)") + '" />';
+        dots += '<text x="' + cx + '" y="' + (neg ? py + 15 : py - 8) + '" text-anchor="middle" font-size="11.5" fill="' + (neg ? "var(--err)" : "var(--text)") + '">' + Math.round(cumArr[i] / 1000) + 'k</text>';
+      });
+
+      document.getElementById("sim-svg").innerHTML =
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:500px;height:auto;display:block;">' +
+          '<line x1="' + pL + '" y1="' + zY + '" x2="' + (W - pR) + '" y2="' + zY + '" stroke="var(--border-strong)" stroke-dasharray="4 3" />' +
+          '<text x="' + (pL - 6) + '" y="' + (zY + 4) + '" text-anchor="end" font-size="11.5" fill="var(--muted)">$0</text>' +
+          rects +
+          '<polyline fill="none" stroke="var(--primary)" stroke-width="2.5" points="' + pts.join(" ") + '" />' +
+          dots +
+          '<rect x="' + pL + '" y="4" width="10" height="10" rx="2" fill="var(--c2)" />' +
+          '<text x="' + (pL + 14) + '" y="13" font-size="12" fill="var(--muted)">当月权责成本（深=已发生AC，浅=阶段预测）</text>' +
+          '<circle cx="' + (pL + 310) + '" cy="9" r="4.5" fill="var(--primary)" />' +
+          '<text x="' + (pL + 320) + '" y="13" font-size="12" fill="var(--muted)">累计净现金流余额（红点=垫资缺口月）</text>' +
+        '</svg>';
+    }
+
+    ["s-eq","s-fac","s-ext","s-disc","s-mode","s-cont","s-po","s-inv","s-lab","s-etc"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderSim);
+      document.getElementById(id).addEventListener("change", renderSim);
+    });
+    document.getElementById("sim-reset").addEventListener("click", () => {
+      document.getElementById("s-eq").value = "2";
+      document.getElementById("s-fac").value = "1.2";
+      document.getElementById("s-ext").value = "18000";
+      document.getElementById("s-disc").value = "92";
+      document.getElementById("s-mode").value = "lock_cost";
+      document.getElementById("s-cont").value = "5000";
+      document.getElementById("s-po").value = "32000";
+      document.getElementById("s-inv").value = "50";
+      document.getElementById("s-lab").value = "26000";
+      document.getElementById("s-etc").value = "24000";
+      renderSim();
+    });
+
+    /* ========= 6. TAB 4：颗粒度三方案 & 001–009 映射表 ========= */
+    const GRANS = [
+      { id: "coarse", tag: "方案 A · 偏粗", rec: false, title: "只管「项目 × 成本科目 (001–009)」", desc: "转项目后丢掉设备与工序层级，只在总科目上记预算与花费。", pros: ["日常录 PO 与报销最省事"], cons: ["某台设备排期推迟时，月度 Forecast 无法自动平移", "结项无法拆出单机实际人天，断掉回流报价参照的闭环"], verdict: "不推荐：虽然平时少选一个下拉框，但牺牲了动态月度预测和单机历史人天复利。" },
+      { id: "balanced", tag: "方案 B · 推荐平衡点", rec: true, title: "预测落「设备×工序」，控费卡「项目×科目」，复盘归「设备」", desc: "立项自动把报价拆到设备关键工序驱动月度预测；日常超支红线只卡项目级科目（允许同科目跨设备调剂）；结项按设备汇总回流。", pros: ["甘特图拖动自动重算月度预测与现金流", "同属 005 科目的多台设备额度可自然调剂，不折腾 PM", "结项天然沉淀每台设备的报价 vs 实际人天"], cons: ["多机共用吊车或通票差旅挂公共包或结项时做一次核准拆分"], verdict: "强烈推荐（看细管粗）：让系统在底层替你算细账，把管理卡口留在科目层不给一线添乱。" },
+      { id: "strict", tag: "方案 C · 极细刚性", rec: false, title: "单台设备 × 9 道工序 × 角色全流程死锁", desc: "每张 PO、每次出差报销都必须绑定到某台设备的某道具体工序并独立锁死额度。", pros: ["理论上账面颗粒度最细"], cons: ["工程师一次出差同时干 A 机调试 + B 机安装，拆报销单极其痛苦", "极易出现一道工序报警超支、隔壁工序余钱用不掉"], verdict: "不推荐：一线填报摩擦太大，往往导致大家随便乱选第一个工序应付系统，数据反而失真。" }
+    ];
+
+    const MATRIX = [
+      ["001 · MBU 设备", "设备清单（提供方=BU）", "主设备合同直签或单列设备价", "制造 / EXW 出厂月", "MBU 采购 PO → 到票", "按内部/PO 付款节点", "主设备制造与交期准时率"],
+      ["002 · 本地第三方设备", "设备提供方=本地 / 额外材料设备", "单机本地配套件（罐体/管路桥架）", "清关与到场工序（安装前）", "本地采购 PO → 到票", "按供应商预付/到货/质保节点", "各国本地配套件单机均价"],
+      ["003 · 项目管理 (PM)", "是否需 PM × 7 阶段范围矩阵", "PM 现场人天 + 路途 + 补贴 + 机票", "图纸确认起全周期（补贴走截账日）", "PM 工时实绩 + 差旅报销", "内部结算/发薪月 + 报销月", "单机/单项目实际 PM 人天"],
+      ["004 · 运费与清关", "是否含运费 + 卸货就位边界", "国际/内陆运费与清关专项", "国际运输 / 清关到场月", "货代物流 PO → 到票", "货代月结或到港付现", "各目的国单机清关物流费基准"],
+      ["005 · 安装与调试", "Sup/Labor×7阶段 + 二楼/吊车/保护/废料", "Sup + 培训 + Labor + 手册 + 吊装杂费", "现场安装 & 调试移交月（补贴走截账日）", "外包/机具 PO 到票 + Sup 工时报销", "PO 付款计划 + 未来非 PO 人工差旅流出", "核心回流：Sup 人天、Labor 工时、趟次"],
+      ["006/007 · 变更成本 COV", "（执行期触发）", "报价除外条款触发的收费变更", "变更工序发生月", "变更专项 PO / 变更工时", "随变更采购与人工付现", "高频范围蔓延归因标签"],
+      ["008 · 风险准备金", "旧厂房/空间受限/非一楼高风险项", "难度系数缓冲或内部风险标注", "挂公共包，动用或尾期释放", "不直接记账，释放调拨至 002–005", "仅转化为真实支出时流出", "各类复杂厂房的实际风险消耗率"],
+      ["009 · 追加合同额 CVP", "—", "商务超期人天单价条款", "客户签证确认月", "客户补充协议 / 现场签证", "补充收款里程碑流入", "现场签证索赔回收率"],
+      ["back_charge · 回溯收费", "（执行期质量/缺件索赔）", "—", "索赔确认月", "向工厂/BU 反向扣款凭证", "内部冲抵结算月", "工厂来料缺陷返工工时统计"]
+    ];
+
+    let curGran = "balanced";
+    function renderMatrix() {
+      const wrap = document.getElementById("gran-cards");
+      wrap.innerHTML = "";
+      GRANS.forEach((g) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sel-card";
+        b.dataset.active = g.id === curGran ? "true" : "false";
+        b.innerHTML =
+          '<div class="row-between"><span class="badge">' + g.tag + '</span>' + (g.rec ? '<span class="badge badge-ok">★ 推荐</span>' : '') + '</div>' +
+          '<div class="sm" style="font-weight:700;margin-top:6px;">' + g.title + '</div>' +
+          '<p class="xs muted" style="margin-top:4px;">' + g.desc + '</p>' +
+          '<div style="margin-top:8px;" class="xs">' +
+            g.pros.map(p => '<div style="color:var(--ok);">✓ ' + p + '</div>').join("") +
+            g.cons.map(c => '<div class="muted" style="margin-top:2px;">△ ' + c + '</div>').join("") +
+          '</div>';
+        b.addEventListener("click", () => { curGran = g.id; renderMatrix(); });
+        wrap.appendChild(b);
+      });
+      const sel = GRANS.find(x => x.id === curGran) || GRANS[1];
+      document.getElementById("gran-verdict").innerHTML = "<strong>架构评估结论：</strong><span class='muted'>" + sel.verdict + "</span>";
+
+      document.getElementById("matrix-body").innerHTML = MATRIX.map(r =>
+        "<tr><th scope='row' class='mono'>" + r[0] + "</th><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td>" + r[5] + "</td><td style='color:var(--text);font-weight:600;'>" + r[6] + "</td></tr>"
+      ).join("");
+    }
+
+    /* ========= 7. TAB 5：待拍板 8 节点决策树（离线持久化 + 问题本联动） ========= */
+    const DECISIONS_KEY = "pm2_ipad_decisions_v1";
+    const RULES = [
+      { id: "Q1", short: "签单预算核定", title: "销售实际签单价打折时，PM 的「可用预算 BAC」怎么定？", why: "决定结项时究竟考核销售商务让利还是考核 PM 执行控费。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "保底原报价底价 + 人工微调（推荐）", desc: "默认可用预算保持原报价测算底价不变（销售让利只减合同毛利，不自动砍施工人天），立项向导支持管理层手动调预算或批 008 风险金。" },
+          { key: "B", label: "按销售折扣同比例压缩预算", desc: "销售总价打 9 折，各科目执行预算自动乘 0.9，倒逼执行端消化折扣。" },
+          { key: "C", label: "按红线毛利率倒推预算上限", desc: "锁定公司目标毛利率（如 18%），从签约净额倒推总可用预算池。" }
+        ]
+      },
+      { id: "Q2", short: "多币种锁汇", title: "跨国多币种：报价汇率、立项汇率、执行实际汇率不一致怎么算？", why: "跨国派驻（EUR/SEK/CNY/USD）极易因汇率波动造成 PM“假超支”。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "锁预算基准汇率 + 财务当期双视角（推荐）", desc: "立项锁死一套「预算基准汇率」考核 PM 可用余额（剔除汇率噪音）；财务报表支持切换最新月度汇率看真实汇兑损益。" },
+          { key: "B", label: "全程跟随项目单一最新汇率动态重算", desc: "更新项目汇率表时，预算 BAC 与实绩 AC 全部按新汇率刷新。" }
+        ]
+      },
+      { id: "Q3", short: "RFQ范围裁剪", title: "RFQ 的「7 阶段勾选（FAT/卸货/就位/安装/调试/验证/陪产）」如何传导到甘特图？", why: "确保售前承诺的工作边界与执行排期预测严丝合缝。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "保留 9 工序骨架、未包阶段自动标「客户自理/0预算」（推荐）", desc: "保留标准节点以便挂载收款触发里程碑，但人天与预算只精准落入已勾选阶段，防止把钱错摊到未承包阶段。" },
+          { key: "B", label: "甘特图直接裁剪掉未勾选工序", desc: "只生成勾选过的工序，图更短但不同项目 WBS 编码不固定。" },
+          { key: "C", label: "仅生成报价文字条款，不联动 WBS", desc: "转项目统一展开默认工序，由 PM 手工改。" }
+        ]
+      },
+      { id: "Q4", short: "控费卡口粒度", title: "日常批 PO 与报销的「超支预警卡口」定在哪一层？", why: "平衡财务管控严谨度与一线 PM 实操负担。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "预测细到工序、超支卡口设在「项目×科目」（推荐）", desc: "同属 005 安装科目的额度允许在 A/B 设备间自然调剂，整个科目可用余额 < 0 时亮红灯报警。" },
+          { key: "B", label: "严格锁死到「单台设备 × 科目」", desc: "每台设备独立锁预算，跨设备调剂必须走预算调整。" }
+        ]
+      },
+      { id: "Q5", short: "现场变更入账", title: "执行期发生客户收费变更（VO / Change Order）怎么管？", why: "区分“原范围没管好超支”与“客户加活加钱的正当增支”。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "独立变更单叠加（初始 BAC + 获批变更 = 当前可用预算）（推荐）", desc: "原始基线 v1 永久不动，变更单同步记追加合同额(009)与追加预算(006/007)，结项三算对比清晰可查。" },
+          { key: "B", label: "直接升版项目基线 v2 合并预算", desc: "通过基线升版直接改写科目预算。" }
+        ]
+      },
+      { id: "Q6", short: "内部工时现金流", title: "现金流预测表里，我方自有工程师的内部工时费算不算现金流出？", why: "避免把内部管理核算费率误当成当月必须对外付现的银行资金缺口。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "支持「全成本口径 / 纯外部银企收付口径」一键切换（推荐）", desc: "跨国兄弟公司派驻按内部结算账期计流出；本法人自有员工工时支持在现金流表一键开关。" },
+          { key: "B", label: "全部人工统一视作当月现金流出", desc: "口径最简，与成本表完全一致。" }
+        ]
+      },
+      { id: "Q7", short: "实际人天采集", title: "执行期「实际人天（Actual Mandays）」怎么采集最真实又不累？", why: "采集太重就没人填，最后回流报价台账的数据就会失真。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "月度工时 Excel 批量导入 + 结项页设备级核准兜底（推荐）", desc: "平时月度导入工时（自动按 8h 折算人天），结项时系统自动汇总各设备人天，PM 花 2 分钟核对微调后锁死回流。" },
+          { key: "B", label: "执行期只记金额，结项时由 PM 一次性手工填各设备实际人天", desc: "平时零工时录入负担，完全靠结项集中复盘填报。" }
+        ]
+      },
+      { id: "Q8", short: "结项回流呈现", title: "项目关闭总结回流到「下次新报价」时，怎么呈现最有价值？", why: "决定沉淀下来的历史数据能不能在下次报价那一刻真正帮上忙。", selected: "A", note: "",
+        options: [
+          { key: "A", label: "报价计算页旁实时弹出「同地区×同机型历史实绩区间 + 踩坑标签」（推荐）", desc: "选好机型和安装国后直接提示「标准库 12d ｜ 近 N 单实绩均值 15.5d，高频超支因：二楼吊装」可一键带入；标准库本身需人工确认才更新。" },
+          { key: "B", label: "仅在报价台账页供过滤检索，不在计算页主动弹窗", desc: "计算页保持极简，需要参考时去台账页查。" }
+        ]
+      }
+    ];
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(DECISIONS_KEY) || "null");
+      if (saved) {
+        RULES.forEach((r) => {
+          if (saved[r.id]) {
+            if (saved[r.id].selected) r.selected = saved[r.id].selected;
+            if (typeof saved[r.id].note === "string") r.note = saved[r.id].note;
+          }
+        });
+      }
+    } catch (e) {}
+
+    function saveRulesLocal() {
+      try {
+        const obj = {};
+        RULES.forEach((r) => { obj[r.id] = { selected: r.selected, note: r.note }; });
+        localStorage.setItem(DECISIONS_KEY, JSON.stringify(obj));
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        document.getElementById("save-indicator").textContent = "✓ 已离线保存 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+      } catch (e) {}
+    }
+
+    function buildRulesMarkdown() {
+      const lines = ["### PM 预算与报价全链路贯通 · 业务决策确认单", ""];
+      RULES.forEach((r) => {
+        const opt = r.options.find((o) => o.key === r.selected) || r.options[0];
+        const memo = r.note.trim() ? "（补充备注：" + r.note.trim() + "）" : "";
+        lines.push("- **" + r.id + " " + r.title + "** → 选 **" + opt.key + "：" + opt.label + "**" + memo);
+      });
+      return lines.join("\n");
+    }
+
+    function refreshTreeAndPreview() {
+      const tree = document.getElementById("tree-nodes");
+      tree.innerHTML = "";
+      RULES.forEach((r, idx) => {
+        const opt = r.options.find((o) => o.key === r.selected) || r.options[0];
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "sel-card";
+        b.dataset.active = "true";
+        b.style.padding = "9px";
+        b.innerHTML =
+          '<div class="row-between xs mono"><strong style="color:var(--primary);">' + r.id + '→' + opt.key + '</strong><span class="muted">' + (idx < 7 ? '→' : '↺') + '</span></div>' +
+          '<div class="xs" style="font-weight:700;margin-top:3px;">' + r.short + '</div>' +
+          '<div class="xs muted" style="margin-top:2px;font-size:11px;">' + opt.label.replace("（推荐）", "") + '</div>';
+        b.addEventListener("click", () => {
+          const el = document.getElementById("rcard-" + r.id);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        tree.appendChild(b);
+      });
+
+      const q1 = RULES[0].selected, q2 = RULES[1].selected, q4 = RULES[3].selected, q8 = RULES[7].selected;
+      document.getElementById("tree-impact").innerHTML =
+        "<strong>当前决策树组合出的系统形态：</strong><span class='muted'>" +
+        (q1 === "A" ? "立项保底原报价底价并单列商务折让差；" : q1 === "B" ? "立项按销售折扣同步压缩执行预算；" : "按红线毛利率倒推执行预算池；") +
+        (q2 === "A" ? "锁预算基准汇率考核 PM 余额，财务双汇率看汇兑；" : "全程随最新汇率动态重算；") +
+        (q4 === "A" ? "预测细到工序、超支红线卡在「项目×科目」；" : "严格按「单台设备×科目」刚性锁额度；") +
+        (q8 === "A" ? "结项实绩在下次报价计算页实时弹区间与踩坑提示。" : "结项实绩沉淀在独立台账供检索。") +
+        "</span>";
+
+      document.getElementById("rules-md").textContent = buildRulesMarkdown();
+    }
+
+    function renderRules() {
+      const wrap = document.getElementById("rules-cards");
+      wrap.innerHTML = "";
+      RULES.forEach((r) => {
+        const card = document.createElement("div");
+        card.id = "rcard-" + r.id;
+        card.className = "card stack";
+        card.style.gap = "10px";
+        card.innerHTML =
+          '<div>' +
+            '<div class="row-between"><span class="badge badge-pri mono">' + r.id + ' · ' + r.short + '</span></div>' +
+            '<div class="sm" style="font-weight:700;margin-top:6px;">' + r.title + '</div>' +
+            '<div class="xs muted" style="margin-top:2px;">' + r.why + '</div>' +
+          '</div>' +
+          '<div class="stack" style="gap:7px;" data-opts="' + r.id + '"></div>' +
+          '<input class="input" data-note="' + r.id + '" placeholder="补充你的特殊场景、例外规则或疑问（自动离线保存）..." />';
+
+        const optsBox = card.querySelector("[data-opts]");
+        r.options.forEach((opt) => {
+          const isSel = r.selected === opt.key;
+          const ob = document.createElement("button");
+          ob.type = "button";
+          ob.className = "sel-card";
+          ob.dataset.active = isSel ? "true" : "false";
+          ob.innerHTML =
+            '<div class="xs" style="font-weight:700;">' + (isSel ? "● " : "○ ") + opt.key + ". " + opt.label + '</div>' +
+            '<div class="xs muted" style="margin-top:3px;">' + opt.desc + '</div>';
+          ob.addEventListener("click", () => {
+            r.selected = opt.key;
+            saveRulesLocal();
+            renderRules();
+          });
+          optsBox.appendChild(ob);
+        });
+
+        const inp = card.querySelector("[data-note]");
+        inp.value = r.note;
+        inp.addEventListener("input", (e) => {
+          r.note = e.target.value;
+          saveRulesLocal();
+          refreshTreeAndPreview();
+        });
+        wrap.appendChild(card);
+      });
+      refreshTreeAndPreview();
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return Promise.resolve(fallbackCopy(text));
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    function showRulesToast(msg) {
+      const t = document.getElementById("rules-toast");
+      t.textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 3800);
+    }
+
+    document.getElementById("btn-reset-rules").addEventListener("click", () => {
+      RULES.forEach((r) => { r.selected = "A"; r.note = ""; });
+      saveRulesLocal();
+      renderRules();
+      showRulesToast("✓ 已恢复 Q1–Q8 全部默认推荐选项");
+    });
+
+    document.getElementById("btn-copy-rules").addEventListener("click", () => {
+      copyTextSafe(buildRulesMarkdown()).then(() => {
+        showRulesToast("✓ 决策清单已复制到剪贴板！可直接粘贴发回对话。");
+      });
+    });
+
+    /* ========= 8. 书架全局「离线问题本」（共享 cb_pm_questions_v1） ========= */
+    const Q_KEY = "cb_pm_questions_v1";
+    const MODULE_NAME = "PM预算系统架构与决策";
+    function loadQuestions() {
+      try { return JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function saveQuestions(list) {
+      try { localStorage.setItem(Q_KEY, JSON.stringify(list)); } catch (e) {}
+      renderQuestions();
+    }
+    function nowTimeStr() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderQuestions() {
+      const list = loadQuestions();
+      const pending = list.filter((x) => !x.synced).length;
+      document.getElementById("top-q-count").textContent = pending;
+      document.getElementById("fab-q-count").textContent = pending;
+      document.getElementById("list-q-count").textContent = list.length;
+
+      const box = document.getElementById("q-list");
+      if (!list.length) {
+        box.innerHTML = '<div class="box xs muted" style="text-align:center;padding:16px;">暂无离线记录。看架构或推演沙盘想到任何问题，随时记在这里，回书架主页也能统一查看导出！</div>';
+        return;
+      }
+      box.innerHTML = list.slice().reverse().map((q) =>
+        '<div class="box row-between" style="align-items:flex-start;">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div class="xs"><span class="badge ' + (q.urgent ? 'badge-err' : 'badge-pri') + '">' + (q.urgent ? '🔥 重点' : esc(q.module || MODULE_NAME)) + '</span> ' +
+              (q.ctx ? '<strong style="margin-left:4px;">' + esc(q.ctx) + '</strong>' : '') +
+              ' <span class="muted mono" style="margin-left:6px;">' + esc(q.time || '') + '</span></div>' +
+            '<div class="sm" style="margin-top:5px;white-space:pre-wrap;">' + esc(q.text) + '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-sm" data-del-q="' + esc(q.id) + '">删除</button>' +
+        '</div>'
+      ).join("");
+
+      box.querySelectorAll("[data-del-q]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-del-q");
+          saveQuestions(loadQuestions().filter((x) => String(x.id) !== String(id)));
+        });
+      });
+    }
+
+    function openQModal(prefillCtx, prefillText) {
+      if (prefillCtx) document.getElementById("q-ctx").value = prefillCtx;
+      if (prefillText) document.getElementById("q-text").value = prefillText;
+      renderQuestions();
+      document.getElementById("q-modal").hidden = false;
+    }
+    document.getElementById("btn-open-q").addEventListener("click", () => openQModal());
+    document.getElementById("fab-open-q").addEventListener("click", () => openQModal());
+    document.getElementById("btn-close-q").addEventListener("click", () => { document.getElementById("q-modal").hidden = true; });
+    document.getElementById("q-modal").addEventListener("click", (e) => {
+      if (e.target.id === "q-modal") document.getElementById("q-modal").hidden = true;
+    });
+
+    document.getElementById("btn-add-q").addEventListener("click", () => {
+      const text = document.getElementById("q-text").value.trim();
+      if (!text) return;
+      const ctx = document.getElementById("q-ctx").value.trim();
+      const urgent = document.getElementById("q-urgent").checked;
+      const list = loadQuestions();
+      list.push({
+        id: "q_" + Date.now(),
+        module: MODULE_NAME,
+        ctx: ctx || "全链路贯通",
+        text,
+        urgent,
+        time: nowTimeStr(),
+        synced: false
+      });
+      document.getElementById("q-text").value = "";
+      document.getElementById("q-urgent").checked = false;
+      saveQuestions(list);
+    });
+
+    document.getElementById("btn-push-to-q").addEventListener("click", () => {
+      const list = loadQuestions();
+      list.push({
+        id: "q_" + Date.now(),
+        module: MODULE_NAME,
+        ctx: "Q1–Q8 业务决策拍板单",
+        text: buildRulesMarkdown(),
+        urgent: true,
+        time: nowTimeStr(),
+        synced: false
+      });
+      saveQuestions(list);
+      showRulesToast("✓ 已将当前 Q1–Q8 决策结果存入书架全局「📝 离线问题本」！回书架主页可随时查看导出。");
+    });
+
+    document.getElementById("btn-copy-all-q").addEventListener("click", () => {
+      const list = loadQuestions();
+      if (!list.length) return;
+      const md = list.map((q, i) => "## " + (i + 1) + ". [" + q.module + "] " + (q.ctx || "") + " (" + q.time + ")\n" + q.text).join("\n\n");
+      copyTextSafe(md);
+    });
+
+    // 初始化全部视图
+    renderArch();
+    renderFlow();
+    renderSim();
+    renderMatrix();
+    renderRules();
+    renderQuestions();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>
