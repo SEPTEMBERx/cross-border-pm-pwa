@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-title" content="跨境PM工作台" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>跨境设备交付 · PM 实战工作台（iPad 离线版）</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #dce3ee;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --c1: #2563eb;
+      --c2: #0d9488;
+      --c3: #7c3aed;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --card-2: #172033;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263348;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --c1: #60a5fa;
+        --c2: #2dd4bf;
+        --c3: #a78bfa;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --err: #f87171;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #172033;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263348;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --c1: #60a5fa;
+      --c2: #2dd4bf;
+      --c3: #a78bfa;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0 0 calc(84px + env(safe-area-inset-bottom)) 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    /* Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+      box-shadow: var(--shadow);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .tag-online { border-color: var(--ok); color: var(--ok); }
+    .tag-offline { border-color: var(--warn); color: var(--warn); }
+
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s, background .15s, opacity .15s;
+    }
+    .btn:active { opacity: 0.78; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+    .btn-ask {
+      border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 9%, transparent);
+    }
+
+    .nav-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+    .nav-strip::-webkit-scrollbar { display: none; }
+    .nav-link {
+      flex: 0 0 auto;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--card-2);
+    }
+    .nav-link:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Main Layout */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 108px;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .card-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
+    .pills {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 0 6px;
+      margin-bottom: 10px;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    /* Grids */
+    .grid { display: grid; gap: 10px; }
+    .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .g-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .g-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+
+    @media (max-width: 820px) {
+      .g-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .g-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .g-2 { grid-template-columns: 1fr; }
+      .g-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Semantic Boxes */
+    .box {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      background: var(--card-2);
+    }
+    .b-c1 { background: color-mix(in srgb, var(--c1) 12%, transparent); border-color: var(--c1); }
+    .b-c2 { background: color-mix(in srgb, var(--c2) 11%, transparent); border-color: var(--c2); }
+    .b-ok { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: var(--ok); }
+    .b-warn { background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: var(--warn); }
+    .b-err { background: color-mix(in srgb, var(--err) 12%, transparent); border-color: var(--err); }
+    .b-dashed { border-style: dashed; }
+    .b-off { opacity: 0.6; border-style: dashed; color: var(--muted); }
+
+    .t-c1 { color: var(--c1); }
+    .t-c2 { color: var(--c2); }
+    .t-c3 { color: var(--c3); }
+    .t-ok { color: var(--ok); }
+    .t-warn { color: var(--warn); }
+    .t-err { color: var(--err); }
+    .t-muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .bold { font-weight: 700; }
+    .sm { font-size: 12.5px; }
+    .xs { font-size: 12px; }
+    .hidden { display: none !important; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .badge-s { background: var(--c1); color: #fff; }
+    .badge-b { background: var(--c2); color: #fff; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .detail-col { display: flex; flex-direction: column; gap: 7px; }
+    .detail-col.sep { padding-left: 12px; border-left: 1px solid var(--border); }
+    @media (max-width: 680px) {
+      .detail-grid { grid-template-columns: 1fr; }
+      .detail-col.sep { padding-left: 0; border-left: none; padding-top: 10px; border-top: 1px solid var(--border); }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus {
+      outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      border-color: var(--primary);
+    }
+
+    /* Floating Inbox Bar on iPad bottom */
+    .fab-bar {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 45;
+      display: flex;
+      gap: 8px;
+    }
+    .fab {
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fab-count {
+      background: #ffffff;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Modal / Drawer */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.58);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    @media (min-width: 720px) {
+      .backdrop { align-items: center; padding: 20px; }
+    }
+    .drawer {
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .drawer { border-radius: 16px; padding: 18px; }
+    }
+    .q-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      top: calc(68px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <span>跨境设备交付 · PM 实战工作台</span>
+          <span id="net-badge" class="tag">检测网络…</span>
+          <span id="sw-badge" class="tag hidden"></span>
+        </div>
+        <div class="actions">
+          <button id="btn-theme" class="btn btn-sm" title="切换深浅色">☀️/🌙 主题</button>
+          <button id="btn-open-inbox-top" class="btn btn-sm btn-primary">📝 问题清单 (<span id="top-q-count">0</span>)</button>
+        </div>
+      </div>
+      <nav class="nav-strip">
+        <a class="nav-link" href="#sec-overview">全景图</a>
+        <a class="nav-link" href="#sec-m1">1.贸易术语</a>
+        <a class="nav-link" href="#sec-m2">2.LC/BG</a>
+        <a class="nav-link" href="#sec-m3">3.3C前置</a>
+        <a class="nav-link" href="#sec-m4">4.免税监管</a>
+        <a class="nav-link" href="#sec-m5">5.海空运</a>
+        <a class="nav-link" href="#sec-m6">6.海关清关</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 0: PANORAMA -->
+    <section id="sec-overview" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">全景总览：PM 跨境交付 5 阶段与 7 大失控控制点</h2>
+          <p class="card-sub">100% 离线可用，随时点各模块右上角「+ 记个问题」离线留存疑惑，联网后一键回传 Antigravity 处理。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('全景总览', '全链路7大控制点')">+ 记个问题</button>
+      </div>
+      <div class="grid g-5 sm">
+        <a href="#sec-m1" class="box b-c1">
+          <div class="bold t-c1">阶段一 · 商务与金融</div>
+          <div class="bold" style="margin:3px 0">Incoterms + LC / BG</div>
+          <div class="xs t-muted">⚠️ 点1：术语错配（EXW无报关/DDP爆税）<br/>⚠️ 点2：LC软条款与见索即付保函</div>
+        </a>
+        <a href="#sec-m3" class="box b-warn">
+          <div class="bold t-warn">阶段二 · 前置并行</div>
+          <div class="bold" style="margin:3px 0">备货 ‖ 3C(12周) ‖ 免表(6周)</div>
+          <div class="xs t-muted">⚠️ 点3：无3C货先到港扣货/退运<br/>⚠️ 点4：免表晚于到港（先交税难退）</div>
+        </a>
+        <a href="#sec-m5" class="box b-c1">
+          <div class="bold t-c1">阶段三 · 国际海空运</div>
+          <div class="bold" style="margin:3px 0">FCL/LCL/Air + 提单单证</div>
+          <div class="xs t-muted">⚠️ 点5：未收款先电放/AWB裸奔；Free Time 仅 4~7 天引爆滞箱费</div>
+        </a>
+        <a href="#sec-m6" class="box b-err">
+          <div class="bold t-err">阶段四 · 中国海关清关</div>
+          <div class="bold" style="margin:3px 0">HS归类 + 税费 + 商检查验</div>
+          <div class="xs t-muted">⚠️ 点6：免费备件/电池/旧机电漏报扣货；超 14 天收 0.05%/日滞报金</div>
+        </a>
+        <a href="#sec-m4" class="box b-ok">
+          <div class="bold t-ok">阶段五 · 验收与收口</div>
+          <div class="bold" style="margin:3px 0">SAT验收 + 撤保函 + 3年监管</div>
+          <div class="xs t-muted">⚠️ 点7：买方拖延SAT卡尾款与PBG；免税设备3年监管期擅自移机/抵押</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- MODULE 1: INCOTERMS 2020 -->
+    <section id="sec-m1" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 1 · 国际贸易术语（Incoterms 2020）责任与风险切分</h2>
+          <p class="card-sub">只切分「费用、风险、清关与投保」——不管所有权与付款条件！实线=卖方，虚线=买方。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 1 · Incoterms 2020', window.__ctx.m1)">+ 记个问题</button>
+      </div>
+      <div id="m1-pills" class="pills"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="m1-code" class="bold" style="font-size:17px;"></span>
+          <span id="m1-cn" class="sm t-muted"></span>
+          <span id="m1-mode" class="tag"></span>
+        </div>
+        <span id="m1-split" class="tag hidden" style="border-color:var(--warn);color:var(--warn);">⚠️ 风险与费用切分点分离</span>
+      </div>
+      <div id="m1-chain" class="grid g-8"></div>
+      <div class="detail-grid">
+        <div class="detail-col">
+          <div><span class="bold t-warn">⚡ 风险转移：</span><span id="m1-risk"></span></div>
+          <div><span class="bold t-c1">💰 费用边界：</span><span id="m1-cost"></span></div>
+          <div><span class="bold t-c3">🛡️ 保险规则：</span><span id="m1-ins"></span></div>
+        </div>
+        <div class="detail-col sep">
+          <div><span class="bold t-err">🚨 PM高频坑：</span><span id="m1-trap"></span></div>
+          <div><span class="bold t-ok">🔧 合同补丁：</span><span id="m1-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2: LC & BG -->
+    <section id="sec-m2" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 2 · 银行金融工具（LC 信用证 & BG 四大保函）全周期雷达</h2>
+          <p class="card-sub">LC（UCP 600）只认单据、5 个工作日审单；BG（URDG 758）独立见索即付，靠硬失效日与客观验收保命。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 2 · LC & BG 保函', window.__ctx.m2)">+ 记个问题</button>
+      </div>
+      <div id="m2-pills" class="pills"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="m2-title" class="bold"></span>
+          <span id="m2-rule" class="tag"></span>
+        </div>
+        <div class="sm"><span class="t-muted">常见比例：</span><span id="m2-pct" class="mono bold t-c1"></span></div>
+      </div>
+      <div id="m2-timeline" class="grid g-5"></div>
+      <div class="detail-grid">
+        <div class="detail-col">
+          <div><span class="bold t-c1">🟢 生效前提：</span><span id="m2-activate"></span></div>
+          <div><span class="bold t-c2">🔓 释放/结清：</span><span id="m2-release"></span></div>
+          <div><span class="bold t-c3">🎯 核心作用：</span><span id="m2-purpose"></span></div>
+        </div>
+        <div class="detail-col sep">
+          <div><span class="bold t-err">🚨 PM致命坑：</span><span id="m2-trap"></span></div>
+          <div><span class="bold t-ok">🔧 保命条款：</span><span id="m2-patch"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3: 3C -->
+    <section id="sec-m3" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 3 · 3C 强制性认证（CCC）准入路径与前置倒排</h2>
+          <p class="card-sub">不看是不是“工业品”，只看 CNCA《界定表》及监管码 L；T-0 = 发运准入闸门。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 3 · 3C 强制认证', window.__ctx.m3)">+ 记个问题</button>
+      </div>
+      <div id="m3-pills" class="pills"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="m3-badge" class="tag bold"></span>
+          <span id="m3-title" class="bold"></span>
+        </div>
+        <div class="sm"><span class="t-muted">建议前置：</span><span id="m3-lead" class="mono bold t-warn"></span></div>
+      </div>
+      <div id="m3-timeline" class="grid g-4"></div>
+      <div class="detail-grid">
+        <div class="detail-col">
+          <div><span class="bold t-c1">📋 必备材料：</span><span id="m3-docs"></span></div>
+          <div><span class="bold t-c2">🔍 适用边界：</span><span id="m3-scope"></span></div>
+        </div>
+        <div class="detail-col sep">
+          <div><span class="bold t-err">🚨 卡关死穴：</span><span id="m3-trap"></span></div>
+          <div><span class="bold t-ok">🛡️ PM控险：</span><span id="m3-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 4: DUTY-FREE -->
+    <section id="sec-m4" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 4 · 中国免税政策边界与海关 3 年监管年限</h2>
+          <p class="card-sub">鼓励类多为「免关税、照征 13% 增值税」，保税 ≠ 免税；货先到港未拿免表宁走担保放行或保税仓，绝不直接完税放行！</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 4 · 中国免税政策', window.__ctx.m4)">+ 记个问题</button>
+      </div>
+      <div id="m4-pills" class="pills"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span id="m4-title" class="bold"></span>
+        <span id="m4-lead" class="sm mono bold t-warn"></span>
+      </div>
+      <div class="grid g-4 sm">
+        <div class="box"><div class="xs t-muted">进口关税</div><div id="m4-duty" class="bold" style="margin-top:4px;"></div></div>
+        <div class="box"><div class="xs t-muted">13% 进口增值税</div><div id="m4-vat" class="bold" style="margin-top:4px;"></div></div>
+        <div class="box"><div class="xs t-muted">海关监管年限</div><div id="m4-years" class="bold" style="margin-top:4px;"></div></div>
+        <div class="box"><div class="xs t-muted">关键凭证</div><div id="m4-doc" class="bold" style="margin-top:4px;"></div></div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-col">
+          <div><span class="bold t-c1">🎯 适用对象：</span><span id="m4-who"></span></div>
+          <div><span class="bold t-c2">💸 现金流真相：</span><span id="m4-cash"></span></div>
+        </div>
+        <div class="detail-col sep">
+          <div><span class="bold t-err">🚨 高频红线：</span><span id="m4-trap"></span></div>
+          <div><span class="bold t-ok">🔧 PM应对：</span><span id="m4-fix"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 5: FREIGHT -->
+    <section id="sec-m5" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 5 · 国际海运与空运控费、泡重比计算器与提单货权</h2>
+          <p class="card-sub">订舱前锁定 14~21 天合并免箱期，空运盯死 1:167 泡重与 160 cm 限高，未收齐款绝不做电放/SWB/裸发空运。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 5 · 国际海空运', window.__ctx.m5())">+ 记个问题</button>
+      </div>
+      <div id="m5-tabs" class="pills"></div>
+
+      <div id="m5-panel-vol" class="sm">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="bold">空运泡重比试算（计费重 = max(毛重, 体积重)）</span>
+          <div style="display:flex;gap:6px;">
+            <button id="m5-div-6000" class="btn btn-sm btn-primary">普空 ÷6000 (1:167)</button>
+            <button id="m5-div-5000" class="btn btn-sm">快递 ÷5000 (1:200)</button>
+          </div>
+        </div>
+        <div class="grid g-5" style="margin-bottom:10px;">
+          <label class="field"><span class="t-muted">箱长 L (cm)</span><input id="m5-l" type="number" value="200" min="1" /></label>
+          <label class="field"><span class="t-muted">箱宽 W (cm)</span><input id="m5-w" type="number" value="120" min="1" /></label>
+          <label class="field"><span class="t-muted">箱高 H (cm)</span><input id="m5-h" type="number" value="180" min="1" /></label>
+          <label class="field"><span class="t-muted">毛重 GW (kg)</span><input id="m5-gw" type="number" value="180" min="1" /></label>
+          <label class="field"><span class="t-muted">运价 (元/kg)</span><input id="m5-rate" type="number" value="45" min="1" /></label>
+        </div>
+        <div class="grid g-4" style="margin-bottom:10px;">
+          <div class="box"><div class="xs t-muted">包装体积</div><div id="m5-cbm" class="mono bold" style="font-size:15px;margin-top:3px;"></div></div>
+          <div class="box"><div class="xs t-muted">体积重 (泡重)</div><div id="m5-vw" class="mono bold t-warn" style="font-size:15px;margin-top:3px;"></div></div>
+          <div id="m5-cw-box" class="box"><div class="xs t-muted">最终计费重</div><div id="m5-cw" class="mono bold" style="font-size:15px;margin-top:3px;"></div></div>
+          <div class="box"><div class="xs t-muted">估算空运费</div><div id="m5-cost" class="mono bold t-c1" style="font-size:15px;margin-top:3px;"></div></div>
+        </div>
+        <div id="m5-tip" class="box"></div>
+      </div>
+
+      <div id="m5-panel-bl" class="hidden grid g-4 sm">
+        <div class="box b-ok"><div class="bold">正本海运 B/L</div><div class="bold t-ok xs" style="margin:4px 0;">🔒 强物权凭证</div><div>凭正本提货，可背书转让；<b>LC 信用证默认必备</b>。</div><div class="xs t-muted" style="margin-top:6px;">坑：近洋船比快递快，易产生货等单滞港费。</div></div>
+        <div class="box b-warn"><div class="bold">电放 Telex Release</div><div class="bold t-warn xs" style="margin:4px 0;">🔓 放单即交权</div><div>交回正本给船代，电报通知目的港直接放货。</div><div class="xs t-muted" style="margin-top:6px;">铁律：<b>没收到 100% 货款绝不做电放！</b></div></div>
+        <div class="box b-err"><div class="bold">海运单 SWB</div><div class="bold t-err xs" style="margin:4px 0;">⚠️ 非物权凭证</div><div>收货人凭身份直接提货，发出后卖方几乎无法拦截！</div><div class="xs t-muted" style="margin-top:6px;">仅限：关联公司 / 100% 预付老客户（LC 常拒）。</div></div>
+        <div class="box b-err"><div class="bold">空运单 AWB</div><div class="bold t-err xs" style="margin:4px 0;">⚠️ 非物权凭证</div><div>随飞机到港，收货人凭通知单直接提货，无控货力！</div><div class="xs t-muted" style="margin-top:6px;">防裸奔：未收齐款走空运须先款后发，或收货人写银行。</div></div>
+      </div>
+
+      <div id="m5-panel-dd" class="hidden sm">
+        <div class="grid g-3">
+          <div class="box b-err"><div class="bold">① 重箱卸船 → 提出码头</div><div class="bold t-err xs" style="margin:4px 0;">触发：Demurrage（滞港费）+ 码头堆存费</div><div>默认仅免 4~7 天，卡关后阶梯暴涨至 USD 150~300+/柜/天。</div></div>
+          <div class="box b-warn"><div class="bold">② 提出码头 → 厂区卸货 → 还空箱</div><div class="bold t-warn xs" style="margin:4px 0;">触发：Detention（滞箱费）</div><div>厂区无吊车/无场地把集装箱当临时仓库不还空箱，按天扣费！</div></div>
+          <div class="box b-ok"><div class="bold">③ PM 避险双保险</div><div class="bold t-ok xs" style="margin:4px 0;">订舱前锁免期 + 卡关立刻拆箱转仓</div><div>订舱前书面申请 <b>14~21 天 Combined Free Time</b>；卡关超 5 天立刻转保税仓还空箱止血！</div></div>
+        </div>
+        <div class="xs t-muted" style="margin-top:8px;">注意：Port Storage（码头堆存费）归港务局收取，独立于船公司 Demurrage，几乎不减免。</div>
+      </div>
+
+      <div id="m5-panel-mode" class="hidden grid g-4 sm">
+        <div class="box b-c1"><div class="bold">FCL 整箱海运</div><div class="mono xs t-c1" style="margin:4px 0;">30~50天 · 性价比最高</div><div>≥15 CBM 或精密设备首选。独立铅封、清关独立、防拆损。</div></div>
+        <div class="box b-warn"><div class="bold">LCL 拼箱海运</div><div class="mono xs t-warn" style="margin:4px 0;">比FCL慢 7~14天</div><div>⚠️ 同柜他人查验会连累整柜被扣；谨防 CIF 目的港天价拆箱费！</div></div>
+        <div class="box b-err"><div class="bold">OOG / FR 特种柜</div><div class="mono xs t-err" style="margin:4px 0;">须提前 4~6周订舱</div><div>超高/超宽/超重设备专用。易被甩柜，吊装绑扎费高。</div></div>
+        <div class="box b-ok"><div class="bold">国际空运 Air</div><div class="mono xs t-ok" style="margin:4px 0;">5~10天 · 救火神器</div><div>赶违约金节点/高货值备件首选。严控 1:167 泡重比与 160 cm 限高！</div></div>
+      </div>
+    </section>
+
+    <!-- MODULE 6: CHINA CUSTOMS -->
+    <section id="sec-m6" class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模块 6 · 中国海关清关、复合税费计算器与 24h 止血 SOP</h2>
+          <p class="card-sub">高货值争议设备提前 3 个月申请「归类预裁定」；免费备件/电池/旧机电漏报必扣货；备齐单证防 3 年事后稽查。</p>
+        </div>
+        <button class="btn btn-sm btn-ask" onclick="openAsk('模块 6 · 中国海关清关', window.__ctx.m6())">+ 记个问题</button>
+      </div>
+      <div id="m6-tabs" class="pills"></div>
+
+      <div id="m6-panel-tax" class="sm">
+        <div class="grid g-4" style="margin-bottom:10px;">
+          <label class="field"><span class="t-muted">CIF 完税价 (万元)</span><input id="m6-cif" type="number" value="100" min="1" /></label>
+          <label class="field"><span class="t-muted">关税税率 (%)</span><input id="m6-duty-rate" type="number" value="10" min="0" max="100" step="0.5" /></label>
+          <label class="field"><span class="t-muted">增值税率 (%)</span><input id="m6-vat-rate" type="number" value="13" min="0" max="20" step="1" /></label>
+          <label class="field"><span class="t-muted">超14天滞报 (天)</span><input id="m6-late" type="number" value="0" min="0" max="90" /></label>
+        </div>
+        <div class="grid g-4" style="margin-bottom:10px;">
+          <div class="box"><div class="xs t-muted">进口关税（不可抵扣）</div><div id="m6-out-duty" class="mono bold t-warn" style="font-size:15px;margin-top:3px;"></div></div>
+          <div class="box"><div class="xs t-muted">进口增值税（可抵进项）</div><div id="m6-out-vat" class="mono bold t-c1" style="font-size:15px;margin-top:3px;"></div></div>
+          <div class="box b-warn"><div class="xs t-muted">清关当场掏现金</div><div id="m6-out-total" class="mono bold" style="font-size:15px;margin-top:3px;"></div></div>
+          <div id="m6-late-box" class="box"><div class="xs t-muted">综合税率 / 滞报金</div><div id="m6-out-rate" class="mono bold" style="font-size:15px;margin-top:3px;"></div></div>
+        </div>
+        <div id="m6-note" class="box"></div>
+      </div>
+
+      <div id="m6-panel-docs" class="hidden sm">
+        <div class="grid g-4" style="margin-bottom:10px;">
+          <div class="box b-err"><div class="bold">L · 3C 强制认证</div><div class="xs" style="margin-top:4px;">民用商品入境验证，须备 3C 证 / 免办证明 / 目录外鉴定。</div></div>
+          <div class="box b-warn"><div class="bold">A · 入境法检（商检）</div><div class="xs" style="margin-top:4px;">法定商检，到港或目的地须接受品质、安全、铭牌抽查。</div></div>
+          <div class="box b-c1"><div class="bold">O · 机电自动许可证</div><div class="xs" style="margin-top:4px;">特定机电设备在商务部系统网申「O 证」（提前 1~2 周）。</div></div>
+          <div class="box b-err"><div class="bold">3 · 两用物项许可</div><div class="xs" style="margin-top:4px;">含加密模块/高精度传感器/特种材料，无证严禁发运！</div></div>
+        </div>
+        <div class="grid g-2">
+          <div class="box"><span class="bold t-c1">基础 5 件套：</span>合同 + 商业发票(CI) + 装箱单(PL) + 提单/空运单 + 完整申报要素（品牌/型号/原理/功率）。</div>
+          <div class="box"><span class="bold t-err">2 大隐形杀手：</span>① 实木包装须印 <b>IPPC 熏蒸标</b>；② 二手/用过设备属「旧机电」，须办 <b>装运前检验(CCIC)</b> 否则退运！</div>
+        </div>
+      </div>
+
+      <div id="m6-panel-sop" class="hidden grid g-4 sm">
+        <div class="box b-c1"><div class="bold">第 1 步（1h内）</div><div class="bold t-c1 xs" style="margin:4px 0;">锁定准确卡点</div><div>拿海关《查验通知单》或《价格质疑通知书》，分清是审价、归类、缺证还是实物不符。</div></div>
+        <div class="box b-warn"><div class="bold">第 2 步（24h内）</div><div class="bold t-warn xs" style="margin:4px 0;">切断滞箱费失血</div><div>预计卡超 5 天？审价/归类争议立刻申请<b>税款担保放行</b>；缺证件立刻申请<b>转保税仓还空箱</b>！</div></div>
+        <div class="box b-ok"><div class="bold">第 3 步（举证）</div><div class="bold t-ok xs" style="margin:4px 0;">提交硬证据链</div><div>审价交原厂报价+付汇水单；归类交技术手册+原理图；严禁报关员临场瞎编口径！</div></div>
+        <div class="box b-err"><div class="bold">第 4 步（保信用）</div><div class="bold t-err xs" style="margin:4px 0;">防降级保 AEO</div><div>确有漏报备件或错报，由关务合规书面说明/主动披露，避免行政处罚拖累企业信用等级。</div></div>
+      </div>
+    </section>
+
+    <footer class="card xs t-muted" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;">
+      <span><b style="color:var(--text);">PM 一句话口诀：</b>术语锁权责（FCA/DAP）→ 金融防软条与见索即付 → 3C/免表前置并行 → 订舱锁 14 天免箱与提单货权 → 报关四重对齐备 3 年稽查。</span>
+      <a href="#sec-overview" class="bold t-c1">↑ 回到顶部</a>
+    </footer>
+  </main>
+
+  <!-- Floating Quick-Ask Button -->
+  <div class="fab-bar">
+    <button id="btn-fab-inbox" class="fab">
+      <span>📝 离线问题本</span>
+      <span id="fab-q-count" class="fab-count">0</span>
+    </button>
+  </div>
+
+  <!-- Offline Question Composer & Sync Drawer -->
+  <div id="q-backdrop" class="backdrop hidden">
+    <div class="drawer" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+        <div>
+          <div class="bold" style="font-size:16px;">📝 离线问题本 · 回传 Antigravity 处理</div>
+          <div class="xs t-muted">离线时自动暂存本机，联网后可「一键复制给 AGY / 导出 .md 到 iCloud / 一键直推 Mac 接收端」。</div>
+        </div>
+        <button id="btn-close-drawer" class="btn btn-sm">关闭 ✕</button>
+      </div>
+
+      <!-- Composer Form -->
+      <div class="box" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="grid g-2">
+          <label class="field">
+            <span class="t-muted">关联模块</span>
+            <select id="q-mod">
+              <option value="全景总览">全景总览</option>
+              <option value="模块 1 · Incoterms 2020">模块 1 · Incoterms 2020</option>
+              <option value="模块 2 · LC & BG 保函">模块 2 · LC & BG 保函</option>
+              <option value="模块 3 · 3C 强制认证">模块 3 · 3C 强制认证</option>
+              <option value="模块 4 · 中国免税政策">模块 4 · 中国免税政策</option>
+              <option value="模块 5 · 国际海空运">模块 5 · 国际海空运</option>
+              <option value="模块 6 · 中国海关清关">模块 6 · 中国海关清关</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="t-muted">当前上下文 / 参数（自动带入，可改）</span>
+            <input id="q-ctx" type="text" placeholder="例如：CIF 风险分离 / 100万 10%关税" />
+          </label>
+        </div>
+        <label class="field">
+          <span class="t-muted">写下你的问题或真实项目场景</span>
+          <textarea id="q-text" rows="3" placeholder="例如：我们从德国进口一台 200 万的设备走 DAP，供应商坚持免表还没批先发货，我怎么在合同里写止损条款？"></textarea>
+        </label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+            <input id="q-urgent" type="checkbox" /> 标记为「🔥 真实项目急问」
+          </label>
+          <button id="btn-save-q" class="btn btn-primary btn-sm">💾 离线保存问题</button>
+        </div>
+      </div>
+
+      <!-- 3 Submission Channels -->
+      <div class="box b-c1" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="bold sm t-c1">在线后怎么提交给 Antigravity 处理？（3 种方式任选）</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-copy-agy" class="btn btn-primary btn-sm">📋 一键复制给 Antigravity</button>
+          <button id="btn-export-md" class="btn btn-sm">💾 导出待问清单 (.md 存回 iCloud)</button>
+          <button id="btn-toggle-push" class="btn btn-sm">🚀 在线直推 Mac/服务器 ▾</button>
+        </div>
+        <div id="push-box" class="hidden" style="margin-top:4px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div class="xs t-muted">填写你的 <b>HTTPS</b> Webhook 接收地址（如 Cloudflare Worker / Tailscale HTTPS；注意 Safari 在 HTTPS 页面下会拦截纯 http:// 局域网地址，日常最稳请用上方「一键复制」或「导出 .md」）：</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="q-endpoint" type="text" placeholder="http://192.168.x.x:8765/submit" style="flex:1;min-width:210px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);" />
+            <button id="btn-push-now" class="btn btn-primary btn-sm">🚀 提交待处理问题</button>
+          </div>
+          <div id="push-status" class="xs"></div>
+        </div>
+      </div>
+
+      <!-- Saved Questions List -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="bold sm">已保存的问题（<span id="list-q-count">0</span> 条）</span>
+        <button id="btn-clear-synced" class="btn btn-sm">清理已提交项</button>
+      </div>
+      <div id="q-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* ========= GLOBAL THEME, NETWORK & CONTEXT ========= */
+    window.__ctx = { m1: "CIF", m2: "LC", m3: "正常商业交付", m4: "鼓励类项目免税", m5: () => "泡重比", m6: () => "税费计算" };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    // Theme toggle (persisted)
+    (() => {
+      const KEY = "cb_pm_theme_v1";
+      const saved = localStorage.getItem(KEY);
+      if (saved === "dark" || saved === "light") document.documentElement.setAttribute("data-theme", saved);
+      document.getElementById("btn-theme").onclick = () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = cur ? (cur === "dark" ? "light" : "dark") : (sysDark ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        showToast(next === "dark" ? "已切换深色主题" : "已切换浅色主题");
+      };
+    })();
+
+    // Online/Offline indicator
+    function updateNetBadge() {
+      const el = document.getElementById("net-badge");
+      if (navigator.onLine) {
+        el.textContent = "● 在线（可回传）";
+        el.className = "tag tag-online";
+      } else {
+        el.textContent = "○ 离线模式（本地暂存）";
+        el.className = "tag tag-offline";
+      }
+    }
+    window.addEventListener("online", () => { updateNetBadge(); showToast("已恢复联网，可在问题本中回传给 Antigravity"); });
+    window.addEventListener("offline", updateNetBadge);
+    updateNetBadge();
+
+    /* ========= MODULE 1: INCOTERMS 2020 ========= */
+    (() => {
+      const STEPS = ["1.工厂装车","2.出口报关","3.装船/机","4.国际干线","5.货运保险","6.进口清关/税","7.目的国内陆","8.终站卸货"];
+      const DATA = {
+        EXW: { cn:"工厂交货", mode:"任何运输", split:false, owners:["B","B","B","B","B","B","B","B"], notes:["买方装","买方报","买方","买方","自保","买方","买方","买方"], markers:{0:"⚡💰"}, risk:"卖方工厂地面（未装上买方提货车前）", cost:"卖方只包出厂包装，其余全部由买方承担", ins:"无强制义务；货在途风险归买方，建议买方投保", trap:"买方在卖方国常无出口报关主体；大型设备在卖方厂内用外部吊车装车摔损极易扯皮", fix:"跨境项目尽量改用 FCA（卖方厂内交货），让卖方负责装车与出口报关" },
+        FCA: { cn:"货交承运人", mode:"任何运输 · 集装箱/空运首选", split:false, owners:["S","S","B","B","B","B","B","B"], notes:["卖方装","卖方报","买方*","买方","自保","买方","买方","买方"], markers:{1:"⚡💰"}, risk:"货交买方指定承运人（厂内已装车，或运至指定货代仓/机场货站未卸车）", cost:"卖方承担出口装车+出口报关+运至指定交货地，之后归买方", ins:"无强制义务；交付承运人后风险归买方，买方自行投保", trap:"在 LC 信用证下需约定由买方指示承运人签发带「已装船批注」的提单（2020版已支持）", fix:"空运、FCL 整柜与多式联运设备交付，优先用 FCA 替代 FOB 锁定清晰交接点" },
+        FOB: { cn:"装运港船上交货", mode:"仅限海运/内河", split:false, owners:["S","S","S","B","B","B","B","B"], notes:["卖方","卖方","装上船","买方","自保","买方","买方","买方"], markers:{2:"⚡💰"}, risk:"装运港货物「装上船（On Board）」瞬间转移给买方", cost:"卖方承担至起运港装上船的全部港杂与出口报关；海运费归买方", ins:"无强制义务；装上船后海运风险归买方，买方务必提前买海运险", trap:"集装箱提前交码头堆场（CY），装船前几天在堆场出事风险仍在卖方但已失控", fix:"买方进口选 FOB 可掌控海运费与免箱期；卖方出口做集装箱货建议改 FCA" },
+        CIF: { cn:"成本、保险费加运费", mode:"仅限海运/内河", split:true, owners:["S","S","S","S","S","B","B","B"], notes:["卖方","卖方","卖方","至目的港","ICC(C)","买方","买方","买方"], markers:{2:"⚡风险",4:"💰费用"}, risk:"仍在「装运港装上船」转移给买方！（并非到目的港才转移！）", cost:"卖方付海运费+保险费至目的港（不含目的港卸船杂费与滞港费）", ins:"卖方强制投保，但 2020 版仅要求最低险 ICC(C) 平安险（不含雨水/偷窃/一般破损）", trap:"买方误以为卖方保送到港；货在海上受损只能买方自索赔且 ICC(C) 赔付极窄；卖方货代目的港高收港杂", fix:"签 CIF 必加两句：① 保险升级 ICC(A) 一切险；② 锁定目的港港杂费上限与 14 天 Free Time" },
+        CIP: { cn:"运费和保险费付至", mode:"任何运输 · 空运/多式联运", split:true, owners:["S","S","S","S","S","B","B","B"], notes:["卖方","卖方","卖方","至目的地","ICC(A)","买方","买方","买方"], markers:{1:"⚡风险",4:"💰费用"}, risk:"货交「第一承运人」即转移给买方（远早于货到目的地）", cost:"卖方支付国际干线运费+高标准保险费至约定目的地", ins:"2020版重大升级：卖方强制投保最高标准 ICC(A) 一切险（保额 110%）", trap:"同样存在风险早转移、费用后截止的分离，高价值精密设备空运需补充战争/罢工/温控险", fix:"精密仪器空运/联运选 CIP 比 CIF 合规且保障高，同时交货地点精确到机场/货站代码" },
+        DAP: { cn:"目的地交货", mode:"任何运输", split:false, owners:["S","S","S","S","S","B","S","B"], notes:["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","买方卸货"], markers:{6:"⚡💰"}, risk:"货物运抵买方指定目的地（如工厂门口），在运输工具上「准备卸货」时转移", cost:"卖方包干国际+目的国内陆运费，但「进口清关/关税/3C」和「终站卸货」归买方", ins:"无强制义务；全程在途风险归卖方，卖方应自投一切险", trap:"第6步(买方清关)夹在卖方全程运输中间！买方 3C 或免表卡关导致天价滞港费极易扯皮", fix:"合同写死：因买方清关/3C/免表延误产生的滞港滞箱费及风险提前转移归买方承担" },
+        DPU: { cn:"卸货地交货（原DAT）", mode:"任何运输 · 唯一包卸货", split:false, owners:["S","S","S","S","S","B","S","S"], notes:["卖方","卖方","卖方","卖方","卖方自保","买方清关","卖方送达","卖方卸货"], markers:{7:"⚡💰"}, risk:"货物在买方指定地点「从运输工具安全卸下地面」后才转移给买方", cost:"同 DAP，但卖方额外承担终站卸货（含吊装/叉车）费用与卸货摔损风险", ins:"无强制义务；卖方须确保保单覆盖「终站卸货作业」环节", trap:"重型设备在客户厂区卸货受限（承重/无叉车/特种吊车），卖方低估卸货成本或吊装摔机全赔", fix:"仅在卖方有本地吊装团队时才签 DPU；否则改 DAP 并由买方自有工厂设备配合卸货" },
+        DDP: { cn:"完税后交货", mode:"任何运输 · 卖方责任最大", split:false, owners:["S","S","S","S","S","S","S","B"], notes:["卖方","卖方","卖方","卖方","卖方自保","卖方包税","卖方送达","买方卸货"], markers:{6:"⚡💰"}, risk:"卖方完税清关并运抵指定目的地，在车上准备卸货时转移（注意：仍不包卸货！）", cost:"卖方包办出口+国际+进口清关+关税+进口增值税+送达（除终站卸货外全包）", ins:"无强制义务；全程风险归卖方，卖方务必投保足额一切险", trap:"海外卖方在中国通常无进口主体，既无法抵扣 13% 增值税，也无法用买方免表或办 3C", fix:"进口到中国涉及免税或增值税抵扣时，切忌签 DDP！改用 DAP + 买方作为境内收货人清关" }
+      };
+      let active = "CIF";
+      function render() {
+        window.__ctx.m1 = active + "（" + DATA[active].cn + "）";
+        const pills = document.getElementById("m1-pills");
+        pills.innerHTML = Object.keys(DATA).map(t => `<button data-t="${t}" class="pill ${t===active?'active':''}">${t}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.t; render(); });
+        const d = DATA[active];
+        document.getElementById("m1-code").textContent = active;
+        document.getElementById("m1-cn").textContent = d.cn;
+        document.getElementById("m1-mode").textContent = d.mode;
+        document.getElementById("m1-split").classList.toggle("hidden", !d.split);
+        document.getElementById("m1-chain").innerHTML = STEPS.map((label, i) => {
+          const isS = d.owners[i] === "S";
+          const mk = d.markers[i] || "";
+          return `<div class="box ${isS?'b-c1':'b-c2 b-dashed'}" style="min-height:82px;display:flex;flex-direction:column;justify-content:space-between;padding:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span class="badge ${isS?'badge-s':'badge-b'}">${isS?'卖':'买'}</span>
+              ${mk ? `<span class="xs bold t-warn">${mk}</span>` : ''}
+            </div>
+            <div class="xs bold" style="margin-top:6px;line-height:1.25;">${label}</div>
+            <div class="xs t-muted" style="margin-top:2px;">${d.notes[i]}</div>
+          </div>`;
+        }).join("");
+        document.getElementById("m1-risk").textContent = d.risk;
+        document.getElementById("m1-cost").textContent = d.cost;
+        document.getElementById("m1-ins").textContent = d.ins;
+        document.getElementById("m1-trap").textContent = d.trap;
+        document.getElementById("m1-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 2: LC & BG ========= */
+    (() => {
+      const PHASES = ["1.投标报价","2.签约收预付","3.生产发运","4.清关安装SAT","5.质保期满"];
+      const ITEMS = {
+        LC:  { label:"LC 信用证", title:"跟单信用证（Letter of Credit · 买方开给卖方）", rule:"UCP 600", pct:"合同货款的 60%~100%", states:["off","on","peak","on","off"], notes:["条款谈判","开证+审证改证","卡装运/21天交单","5工作日审单放款","结清归档"], activate:"买方开证行发出 SWIFT MT700，且卖方逐字审证无软条款后才启动排产！", release:"卖方提交「单证一致、单单一致」全套正本单据，银行 5 个银行工作日内承兑/付款。", purpose:"把「买方商业信用」升级为「银行信用」，防范货发出去后买方赖账。", trap:"① 软条款（买方签字检验单才付款）；② 装运超期或超 21 天交单期；③ 单据差一个字母触发不符点被拒付。", patch:"① 收证 3 天内审证，软条款必须先改证(MT707)再投产；② 发货前 7 天预审单据草稿，留 10 天交单缓冲。" },
+        BID: { label:"投标保函 Bid BG", title:"投标保函（Bid Bond）", rule:"URDG 758", pct:"投标总价的 1%~5%", states:["peak","on","off","off","off"], notes:["递交标书绑定","中标换履约保函","已释放","已释放","已释放"], activate:"随投标文件一并提交，承诺投标有效期内不撤标、中标后按约签约。", release:"未中标评标结束自动失效；中标则签约并开出履约保函(PBG)时置换释放。", purpose:"向招标方担保投标严肃性，防止中标后坐地起价或弃标。", trap:"报价前没算清 3C/DDP/关税成本就仓促投标，中标后做一单亏一单，弃标直接没收 2%~5% 保函金！", patch:"投标前必过「术语+清关+3C+税费」粗算评审；保函写死绝对失效日（投标有效期 + 30 天）。" },
+        APG: { label:"预付款保函 APG", title:"预付款保函（Advance Payment Guarantee）", rule:"URDG 758", pct:"预付款金额（10%~30%）", states:["off","peak","on","off","off"], notes:["未生效","未收款前防空转！","随分批发货递减","货发齐自动归零","已释放"], activate:"【铁律】必须写入非生效条件：仅在卖方指定账户「实际收到全额预付款」后本保函才自动生效！", release:"随分批发货凭提单/商业发票副本按比例自动递减金额，发完货即降至 0 自动失效。", purpose:"让买方放心打预付款，卖方拿到启动现金流用于备料和办 3C/长周期件。", trap:"① 没写「收款才生效」，钱没到账保函先被恶意索赔；② 没写「递减条款」，货全发完了还占全额授信！", patch:"强制加入「收款生效条款」+「按发货单据比例自动递减条款」，避免资金与银行授信双占压。" },
+        PBG: { label:"履约保函 PBG", title:"履约保函（Performance Guarantee · 风险最集中）", rule:"URDG 758", pct:"合同总价的 5%~10%", states:["off","on","on","peak","off"], notes:["未生效","签约后开立","覆盖制造与发运","防买方拖延SAT！","换质保保函释放"], activate:"合同生效后 14~30 天内开立，担保卖方按期交付合格设备并完成调试验收。", release:"签署终验单（SAT/PAC）后释放，或降额转为质保保函（严防与 WBG 重叠占双份额度）。", purpose:"覆盖卖方延期违约、设备性能不达标、甚至烂尾跑路的赔偿保障。", trap:"「见索即付」被当成砍价武器（Extend or Pay 勒索）；买方土建延期导致 SAT 拖一年，保函无限期悬空！", patch:"主合同写死「视同验收（到货后 X 天非卖方原因未验收视同通过）」；保函写硬截止日且到期不退正本亦自动失效。" },
+        WBG: { label:"质保保函 WBG", title:"质保/留置金保函（Warranty Guarantee）", rule:"URDG 758", pct:"合同总价的 5%~10%", states:["off","off","off","on","peak"], notes:["未生效","未生效","未生效","验收换取尾款","盯死质保截止日"], activate:"SAT 验收通过、卖方收取最后一笔质保尾款时开立（用保函替代现金扣留）。", release:"质保期满（通常验收后 12 个月，或到货后 18 个月，以「孰早」为准）自动失效。", purpose:"让卖方提前收回 5%~10% 尾款改善现金流，同时给买方质保期内的维修兜底。", trap:"只写「验收后 12 个月」没加「到货后 18 个月孰早」封顶，设备在客户仓库躺 1 年导致白扛 1 年免费质保！", patch:"永远用「双封顶条款（验收后12个月 OR 到货后18个月，以先到者为准）」锁定硬失效日。" }
+      };
+      let active = "LC";
+      function render() {
+        window.__ctx.m2 = ITEMS[active].label;
+        const pills = document.getElementById("m2-pills");
+        pills.innerHTML = Object.keys(ITEMS).map(k => `<button data-k="${k}" class="pill ${k===active?'active':''}">${ITEMS[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = ITEMS[active];
+        document.getElementById("m2-title").textContent = d.title;
+        document.getElementById("m2-rule").textContent = d.rule;
+        document.getElementById("m2-pct").textContent = d.pct;
+        document.getElementById("m2-timeline").innerHTML = PHASES.map((p, i) => {
+          const st = d.states[i];
+          const cls = st === "peak" ? "b-warn" : st === "on" ? "b-c1" : "b-off";
+          const ic = st === "peak" ? "⚠️" : st === "on" ? "●" : "○";
+          return `<div class="box ${cls}" style="min-height:72px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div class="xs bold" style="display:flex;justify-content:space-between;"><span>${p}</span><span>${ic}</span></div>
+            <div class="xs" style="margin-top:6px;">${d.notes[i]}</div>
+          </div>`;
+        }).join("");
+        document.getElementById("m2-activate").textContent = d.activate;
+        document.getElementById("m2-release").textContent = d.release;
+        document.getElementById("m2-purpose").textContent = d.purpose;
+        document.getElementById("m2-trap").textContent = d.trap;
+        document.getElementById("m2-patch").textContent = d.patch;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 3: 3C ========= */
+    (() => {
+      const SCENARIOS = {
+        STD:  { label:"① 正常商业交付（目录内）", badge:"正式 3C 认证", badgeCls:"b-err t-err", title:"全流程 CCC 取证（或法定自我声明）", lead:"至少提前 12~16 周", steps:[{t:"T-14周",name:"目录界定与申请",desc:"锁定型号/关键件清单，向 CQC 等机构立项",cls:"b-c1"},{t:"T-11周",name:"送样型式试验",desc:"安规 + EMC 测试（4~8周，整改再加3~6周）",cls:"b-err"},{t:"T-4周",name:"工厂审查与发证",desc:"海外/国内审厂排期，签发 5 年期证书",cls:"b-warn"},{t:"T-0",name:"加施标志并放行",desc:"设备铭牌印制 CCC 标志后才允许装船！",cls:"b-ok"}], docs:"电路图/BOM、关键元器件清单（电源/开关/电线）、铭牌样张、样机 1~3 台、工厂质量体系文件。", scope:"凡在 CNCA 强制目录内且用于国内商业销售、分销、常规项目交付的整机或单独进口的目录内部件。", trap:"低估 EMC 摸底整改时间；或发证后擅自替换电源/电容未报备变更，口岸拆机查验判无证！", fix:"签约第 1 周即把「样机送测」列为 WBS 最高优并行路径；提前做国内 GB 标准预测试。" },
+        LINE: { label:"② 产线配套 / 售后维修件", badge:"免办 3C（高用）", badgeCls:"b-warn t-warn", title:"申请《免予办理强制性产品认证证明》", lead:"至少提前 3~4 周", steps:[{t:"T-4周",name:"核对产线/维修资质",desc:"确认属工厂成套产线配套或最终用户维修件",cls:"b-c1"},{t:"T-3周",name:"免办系统网报",desc:"在市监局免办管理系统上传合同/发票/说明",cls:"b-warn"},{t:"T-1周",name:"审批出证（5~15天）",desc:"获批电子《免办证明》（一票一证限数量）",cls:"b-c1"},{t:"T-0",name:"绑定报关与核销",desc:"报关单填报免办证号，到厂装线留存台账",cls:"b-ok"}], docs:"免办申请书、发票/箱单/运单、产线立项或设备清单证明（维修件需原设备合同与维修说明）、质量安全自我声明。", scope:"仅限「工厂成套生产线配套设备/零部件（不含办公用品）」或「直接为最终用户维修所需的零部件」。", trap:"把办公电脑/普通显示器混进产线配套被驳回；或售后单发电源/工控机备件忘办免办被港口扣货！", fix:"按单票货值+精确数量提前 3 周网申；建立台账记录每件免办物料的产线位号防核查。" },
+        RD:   { label:"③ 研发测试样机 / 展会品", badge:"免办 3C（严管）", badgeCls:"b-warn t-warn", title:"科研测试 / 展会用途免办 3C", lead:"至少提前 3 周", steps:[{t:"T-3周",name:"出具科研/展会立项",desc:"明确测试方案与数量（通常仅限极少量）",cls:"b-c1"},{t:"T-2周",name:"市监局系统申报",desc:"提交营业执照、研发/测试协议、承诺函",cls:"b-warn"},{t:"T-1周",name:"获批免办证明",desc:"核对型号、数量、HS编码与箱单 100% 一致",cls:"b-c1"},{t:"T-0",name:"清关及闭环处置",desc:"测试/展会结束后按承诺留档、报废或退运",cls:"b-ok"}], docs:"科研/测试项目立项书、测试方案、技术说明书、绝不销售承诺函、装箱单与发票。", scope:"仅限科研机构、企业内部研发测试、送样做认证检测，或纯商业展示不销售的样机。", trap:"拿研发免办进口样机后转卖给客户或装进商用交付项目——属严重违法，罚 5~20 万并入黑名单！", fix:"研发样机独立物理贴标管理，禁止混入交付仓；商用交付同步启动正式 3C 流程。" },
+        OUT:  { label:"④ HS带「L」但属目录外", badge:"目录外确认", badgeCls:"b-ok t-ok", title:"非 3C 目录产品技术界定（防误卡）", lead:"至少提前 2 周", steps:[{t:"T-2周",name:"比对 CNCA 界定表",desc:"按电压/功率/用途核查是否真不在目录内",cls:"b-c1"},{t:"T-1周",name:"出具目录外鉴定",desc:"准备情况说明，高风险品找专业机构出鉴定",cls:"b-warn"},{t:"T-3天",name:"口岸报关行预审",desc:"提前确认当地海关是否认可自声明",cls:"b-c1"},{t:"T-0",name:"无证顺利放行",desc:"申报时随附目录外情况说明及技术参数表",cls:"b-ok"}], docs:"中文说明书、实物与铭牌高清照、原理图、对照 CNCA 界定表的《3C目录外情况说明》（或第三方鉴定书）。", scope:"HS 带监管条件「L」，但参数超出目录界定（如超 1000V 高压、36V 以下纯直流、专用工业整机）。", trap:"以为工业设备免管不做说明直接发货，海关查验按疑似 3C 暂扣，补鉴定耗时 2 周烧光滞港费！", fix:"发货前 2 周找清关行预审「HS编码 + 参数说明书」，明确是否需先办目录外确认书。" }
+      };
+      let active = "STD";
+      function render() {
+        window.__ctx.m3 = SCENARIOS[active].label;
+        const pills = document.getElementById("m3-pills");
+        pills.innerHTML = Object.keys(SCENARIOS).map(k => `<button data-k="${k}" class="pill ${k===active?'active':''}">${SCENARIOS[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = SCENARIOS[active];
+        const bg = document.getElementById("m3-badge");
+        bg.textContent = d.badge;
+        bg.className = "tag bold " + d.badgeCls;
+        document.getElementById("m3-title").textContent = d.title;
+        document.getElementById("m3-lead").textContent = d.lead;
+        document.getElementById("m3-timeline").innerHTML = d.steps.map(s => `<div class="box ${s.cls}" style="min-height:78px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="xs bold">${s.t}</div>
+          <div class="xs bold" style="margin-top:4px;">${s.name}</div>
+          <div class="xs t-muted" style="margin-top:3px;">${s.desc}</div>
+        </div>`).join("");
+        document.getElementById("m3-docs").textContent = d.docs;
+        document.getElementById("m3-scope").textContent = d.scope;
+        document.getElementById("m3-trap").textContent = d.trap;
+        document.getElementById("m3-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 4: DUTY-FREE ========= */
+    (() => {
+      const MODES = {
+        ENC:  { label:"① 鼓励类项目免税", title:"国家鼓励发展内外资项目进口自用设备", lead:"前置周期：4~8 周", duty:{t:"✓ 免征关税",c:"t-ok"}, vat:{t:"⚠️ 照常征收 13%",c:"t-warn"}, years:{t:"🔒 机器设备 3 年",c:"t-err"}, doc:{t:"项目确认书 + 免表",c:""}, who:"符合《鼓励外商投资目录》或《产业结构调整鼓励类》的新建/技改项目，投资总额内进口自用设备（且不在《不予免税目录》）。", cash:"只免关税、不免增值税！清关时仍需现金交 13% 进口增值税（一般纳税人可抵扣），PM 做预算绝不能漏算现金流！", trap:"① 落入《不予免税目录》被拒免；② 3 年监管期内擅自挪到异地分厂、出租或抵押融资被稽查补税罚款。", fix:"立项先查不予免税目录；签 DAP/FOB 由项目主体清关（绝不签 DDP）；建 3 年台账并每年 6 月 30 日前报年报。" },
+        RD:   { label:"② 科教/研发双免", title:"科技创新 / 高校科研院所 / 研发中心免税", lead:"前置周期：4~6 周", duty:{t:"✓ 免征关税",c:"t-ok"}, vat:{t:"✓ 免征 13% 增值税",c:"t-ok"}, years:{t:"🔒 机器设备 3 年",c:"t-err"}, doc:{t:"研发资格认定 + 免表",c:""}, who:"高校、科研院所、国家/省级企业技术中心、符合条件的外资研发中心等进口国内不能生产的科研与教学设备。", cash:"真正的「关税 + 增值税双免」，直接省下 15%~25%+ 现金支出，但审批口径严格匹配研发用途清单。", trap:"把研发免税进口的高端测试设备拉去「商业量产线」生产卖货——海关下厂核查定性挪作他用全额补税+重罚！", fix:"物理隔离研发实验室与量产车间；设备张贴「海关减免税监管设备」标识牌，严防产线人员私自借调。" },
+        BOND: { label:"③ 综保区/保税政策", title:"综合保税区 / 保税仓 / 加工贸易（不是永久免税！）", lead:"入区 1~3 天（灵活缓冲）", duty:{t:"⏳ 区内暂缓（出区补缴）",c:"t-c1"}, vat:{t:"⏳ 区内暂缓（出区补缴）",c:"t-c1"}, years:{t:"按进区账册全程监管",c:"t-c1"}, doc:{t:"保税核注清单 / 账册",c:""}, who:"区内企业自用生产设备（享区免税），或国内买方暂存进口货物、加工复出口、分批清关缓冲。", cash:"「保税 ≠ 免税」！存保税仓期间不交税；一旦「出区进入国内非保税市场」，出区瞬间全额交关税+增值税+查 3C！", trap:"误以为走保税区进口就能免税，货进保税仓后才发现出区还要交 20% 税，直接把项目利润干穿！", fix:"把保税区当成「应急避风港」：免表或 3C 未批但货先到港时，立刻转保税仓停掉船公司滞箱费，批证后再出区。" },
+        EMG:  { label:"④ 暂进 ATA / 税款担保", title:"短期借测暂进（ATA） & 免表未批时的担保放行", lead:"应急办理：3~7 工作日", duty:{t:"🛡️ 押金/保函暂免",c:"t-c1"}, vat:{t:"🛡️ 押金/保函暂免",c:"t-c1"}, years:{t:"⏱️ 暂进限 6 个月内复出",c:"t-warn"}, doc:{t:"ATA单证册 / 税款保函",c:""}, who:"① 短期展会/借测样机/海外工程师工具（ATA/暂进）；② 免表已受理在审、货提前到港急需提货（担保放行）。", cash:"不产生永久税费，仅暂占保证金或银行税款保函；按期复出或补交免表核销后全额退还。", trap:"① 没拿免表就心急「先交税放行」，事后几乎无法退税！② ATA 暂进超 6 个月忘延期未复出，直接全额补税罚款！", fix:"免表在审坚决不走一般贸易交税！用「税款担保放行」或「转保税仓」保住免税资格；ATA 进境设 T-30 天复出提醒。" }
+      };
+      let active = "ENC";
+      function render() {
+        window.__ctx.m4 = MODES[active].label;
+        const pills = document.getElementById("m4-pills");
+        pills.innerHTML = Object.keys(MODES).map(k => `<button data-k="${k}" class="pill ${k===active?'active':''}">${MODES[k].label}</button>`).join("");
+        pills.querySelectorAll("button").forEach(b => b.onclick = () => { active = b.dataset.k; render(); });
+        const d = MODES[active];
+        document.getElementById("m4-title").textContent = d.title;
+        document.getElementById("m4-lead").textContent = d.lead;
+        [["m4-duty",d.duty],["m4-vat",d.vat],["m4-years",d.years],["m4-doc",d.doc]].forEach(([id, obj]) => {
+          const el = document.getElementById(id);
+          el.textContent = obj.t;
+          el.className = "bold " + obj.c;
+        });
+        document.getElementById("m4-who").textContent = d.who;
+        document.getElementById("m4-cash").textContent = d.cash;
+        document.getElementById("m4-trap").textContent = d.trap;
+        document.getElementById("m4-fix").textContent = d.fix;
+      }
+      render();
+    })();
+
+    /* ========= MODULE 5: FREIGHT ========= */
+    (() => {
+      const TABS = [
+        { id:"vol",  label:"① 空运泡重比计费器" },
+        { id:"bl",   label:"② 提单货权雷达" },
+        { id:"dd",   label:"③ 滞港/滞箱 D&D" },
+        { id:"mode", label:"④ 海空运选型" }
+      ];
+      let activeTab = "vol", divisor = 6000;
+      function renderTabs() {
+        const el = document.getElementById("m5-tabs");
+        el.innerHTML = TABS.map(t => `<button data-t="${t.id}" class="pill ${t.id===activeTab?'active':''}">${t.label}</button>`).join("");
+        el.querySelectorAll("button").forEach(b => b.onclick = () => {
+          activeTab = b.dataset.t;
+          TABS.forEach(t => document.getElementById("m5-panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        });
+      }
+      function calc() {
+        const l = Math.max(1, Number(document.getElementById("m5-l").value) || 0);
+        const w = Math.max(1, Number(document.getElementById("m5-w").value) || 0);
+        const h = Math.max(1, Number(document.getElementById("m5-h").value) || 0);
+        const gw = Math.max(1, Number(document.getElementById("m5-gw").value) || 0);
+        const rate = Math.max(1, Number(document.getElementById("m5-rate").value) || 0);
+        const cbm = (l * w * h) / 1000000;
+        const vw = (l * w * h) / divisor;
+        const cw = Math.max(gw, vw);
+        const isVol = vw > gw;
+        document.getElementById("m5-cbm").textContent = cbm.toFixed(2) + " CBM";
+        document.getElementById("m5-vw").textContent = Math.ceil(vw) + " kg";
+        document.getElementById("m5-cw").textContent = Math.ceil(cw) + " kg (" + (isVol ? "按泡重!" : "按实重") + ")";
+        document.getElementById("m5-cw-box").className = "box " + (isVol ? "b-err" : "b-ok");
+        document.getElementById("m5-cost").textContent = "¥ " + Math.round(cw * rate).toLocaleString();
+        const tip = document.getElementById("m5-tip");
+        if (isVol) {
+          tip.innerHTML = `<span class="bold t-err">🚨 泡货暴击：</span>体积重是实重的 <b>${(vw/gw).toFixed(1)} 倍</b>！${h > 160 ? '且当前箱高超 <b>160 cm</b>，客机腹舱装不下，必须排全货机（运价翻倍且舱位更紧），建议拆解底座压缩高度！' : '建议优化木箱内衬空隙以降低计费重！'}`;
+        } else {
+          tip.innerHTML = `<span class="bold t-ok">✓ 实重计费（重货）：</span>未被泡重比惩罚。${h > 160 ? '⚠️ 但箱高超 <b>160 cm</b> 仍需走全货机！' : '注意单件超 150 kg 须配可叉装托盘并确认地板承重。'}`;
+        }
+      }
+      window.__ctx.m5 = () => {
+        if (activeTab !== "vol") return TABS.find(x => x.id === activeTab).label;
+        return `空运试算 ${document.getElementById("m5-l").value}×${document.getElementById("m5-w").value}×${document.getElementById("m5-h").value}cm / 毛重${document.getElementById("m5-gw").value}kg`;
+      };
+      const b6 = document.getElementById("m5-div-6000"), b5 = document.getElementById("m5-div-5000");
+      b6.onclick = () => { divisor = 6000; b6.className = "btn btn-sm btn-primary"; b5.className = "btn btn-sm"; calc(); };
+      b5.onclick = () => { divisor = 5000; b5.className = "btn btn-sm btn-primary"; b6.className = "btn btn-sm"; calc(); };
+      ["m5-l","m5-w","m5-h","m5-gw","m5-rate"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+      renderTabs();
+      calc();
+    })();
+
+    /* ========= MODULE 6: CHINA CUSTOMS ========= */
+    (() => {
+      const TABS = [
+        { id:"tax",  label:"① 税费与滞报金计算器" },
+        { id:"docs", label:"② 单证链与监管码(L/A/O/3)" },
+        { id:"sop",  label:"③ 查验卡关 24h 止血 SOP" }
+      ];
+      let activeTab = "tax";
+      function renderTabs() {
+        const el = document.getElementById("m6-tabs");
+        el.innerHTML = TABS.map(t => `<button data-t="${t.id}" class="pill ${t.id===activeTab?'active':''}">${t.label}</button>`).join("");
+        el.querySelectorAll("button").forEach(b => b.onclick = () => {
+          activeTab = b.dataset.t;
+          TABS.forEach(t => document.getElementById("m6-panel-" + t.id).classList.toggle("hidden", t.id !== activeTab));
+          renderTabs();
+        });
+      }
+      function calc() {
+        const cif = Math.max(0, Number(document.getElementById("m6-cif").value) || 0);
+        const dr = Math.max(0, Number(document.getElementById("m6-duty-rate").value) || 0) / 100;
+        const vr = Math.max(0, Number(document.getElementById("m6-vat-rate").value) || 0) / 100;
+        const late = Math.max(0, Number(document.getElementById("m6-late").value) || 0);
+        const duty = cif * dr;
+        const vat = (cif + duty) * vr;
+        const total = duty + vat;
+        const eff = cif > 0 ? (total / cif) * 100 : 0;
+        const lateFee = cif * 0.0005 * late;
+        document.getElementById("m6-out-duty").textContent = duty.toFixed(2) + " 万元";
+        document.getElementById("m6-out-vat").textContent = vat.toFixed(2) + " 万元";
+        document.getElementById("m6-out-total").textContent = total.toFixed(2) + " 万元";
+        document.getElementById("m6-out-rate").textContent = eff.toFixed(2) + "% " + (late > 0 ? ("/ 罚 " + Math.round(lateFee * 10000).toLocaleString() + "元") : "/ 无滞报");
+        document.getElementById("m6-late-box").className = "box " + (late > 0 ? "b-err" : "");
+        const ftaSave = duty + duty * vr;
+        document.getElementById("m6-note").innerHTML = dr > 0
+          ? `<span class="bold t-ok">💡 省钱视角：</span>若能申领 <b>FTA 优惠原产地证（如 RCEP/中韩/中瑞/中澳）</b>将关税降至 0%，不仅省 <b>${duty.toFixed(2)} 万</b>关税，还少掏 <b>${(duty*vr).toFixed(2)} 万</b>连带增值税现金（合计少占现金 <b>${ftaSave.toFixed(2)} 万</b>）！`
+          : `<span class="bold t-c1">📌 提示：</span>当前 0% 关税，清关仍需现金缴纳 <b>${vat.toFixed(2)} 万</b> 进口增值税；务必警惕合同外「绑定购买的软件授权费/特许权使用费」漏报被海关 3 年稽查追税！`;
+      }
+      window.__ctx.m6 = () => {
+        if (activeTab !== "tax") return TABS.find(x => x.id === activeTab).label;
+        return `税费试算 CIF ${document.getElementById("m6-cif").value}万 / 关税${document.getElementById("m6-duty-rate").value}%`;
+      };
+      ["m6-cif","m6-duty-rate","m6-vat-rate","m6-late"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+      renderTabs();
+      calc();
+    })();
+
+    /* ========= OFFLINE QUESTION CAPTURE & ONLINE SYNC ========= */
+    (() => {
+      const Q_KEY = "cb_pm_questions_v1";
+      const EP_KEY = "cb_pm_endpoint_v1";
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) { list = []; }
+
+      const epInput = document.getElementById("q-endpoint");
+      try { epInput.value = localStorage.getItem(EP_KEY) || ""; } catch (e) {}
+
+      function persist() {
+        try { localStorage.setItem(Q_KEY, JSON.stringify(list)); } catch (e) {}
+        renderList();
+      }
+
+      function nowStr() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function escHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+      }
+
+      function pendingItems() {
+        const p = list.filter(x => !x.synced);
+        return p.length ? p : list;
+      }
+
+      function buildMarkdown(items) {
+        const lines = [
+          "# 跨境交付 PM 学习 · 离线待解答问题清单",
+          "",
+          `- 生成时间：${nowStr()}`,
+          `- 问题条数：${items.length} 条`,
+          "",
+          "请按【PM 实战与风控视角】逐条解答以下我在 iPad 离线学习时记录的问题（如涉及合同条款请给出可直接复制使用的防雷补丁）：",
+          ""
+        ];
+        items.forEach((q, idx) => {
+          lines.push(`## ${idx + 1}. ${q.urgent ? "🔥 [项目急问] " : ""}[${q.module}]${q.ctx ? " · " + q.ctx : ""}`);
+          lines.push(`- 记录时间：${q.time}`);
+          lines.push(`- 问题内容：${q.text}`);
+          lines.push("");
+        });
+        return lines.join("\n");
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+
+      function renderList() {
+        const pending = list.filter(x => !x.synced).length;
+        document.getElementById("top-q-count").textContent = pending;
+        document.getElementById("fab-q-count").textContent = pending;
+        document.getElementById("list-q-count").textContent = list.length;
+
+        const box = document.getElementById("q-list");
+        if (!list.length) {
+          box.innerHTML = `<div class="box xs t-muted" style="text-align:center;padding:18px;">暂无离线记录。看任一模块有疑问时，直接点右上角「+ 记个问题」即可随时记下！</div>`;
+          return;
+        }
+        box.innerHTML = list.map(q => `
+          <div class="q-item">
+            <div class="q-meta">
+              <span><b>${escHtml(q.module)}</b>${q.ctx ? " · " + escHtml(q.ctx) : ""} ${q.urgent ? '<span class="t-err bold">🔥 急问</span>' : ""}</span>
+              <span>${q.synced ? '<span class="t-ok bold">✓ 已提交</span>' : '<span class="t-warn bold">● 待提交</span>'} · ${escHtml(q.time)}</span>
+            </div>
+            <div class="sm" style="white-space:pre-wrap;">${escHtml(q.text)}</div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;">
+              <button class="btn btn-sm" data-act="toggle" data-id="${q.id}">${q.synced ? "标为待提交" : "标为已提交"}</button>
+              <button class="btn btn-sm" data-act="del" data-id="${q.id}">删除</button>
+            </div>
+          </div>
+        `).join("");
+
+        box.querySelectorAll("button").forEach(b => {
+          b.onclick = () => {
+            const id = b.dataset.id;
+            if (b.dataset.act === "del") list = list.filter(x => x.id !== id);
+            if (b.dataset.act === "toggle") list = list.map(x => x.id === id ? { ...x, synced: !x.synced } : x);
+            persist();
+          };
+        });
+      }
+
+      window.openAsk = function(mod, ctx) {
+        document.getElementById("q-mod").value = mod;
+        document.getElementById("q-ctx").value = ctx || "";
+        document.getElementById("q-backdrop").classList.remove("hidden");
+        setTimeout(() => document.getElementById("q-text").focus(), 120);
+      };
+
+      const close = () => document.getElementById("q-backdrop").classList.add("hidden");
+      document.getElementById("btn-open-inbox-top").onclick = () => document.getElementById("q-backdrop").classList.remove("hidden");
+      document.getElementById("btn-fab-inbox").onclick = () => document.getElementById("q-backdrop").classList.remove("hidden");
+      document.getElementById("btn-close-drawer").onclick = close;
+      document.getElementById("q-backdrop").onclick = close;
+
+      document.getElementById("btn-save-q").onclick = () => {
+        const text = document.getElementById("q-text").value.trim();
+        if (!text) { showToast("请先输入你的问题内容"); return; }
+        list.unshift({
+          id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+          module: document.getElementById("q-mod").value,
+          ctx: document.getElementById("q-ctx").value.trim(),
+          text,
+          urgent: document.getElementById("q-urgent").checked,
+          time: nowStr(),
+          synced: false
+        });
+        document.getElementById("q-text").value = "";
+        document.getElementById("q-urgent").checked = false;
+        persist();
+        showToast("✓ 已离线保存到本机问题本");
+      };
+
+      document.getElementById("btn-copy-agy").onclick = () => {
+        const items = pendingItems();
+        if (!items.length) { showToast("问题本还是空的，先记一条问题吧"); return; }
+        const md = buildMarkdown(items);
+        copyText(md).then(() => showToast(`✓ 已复制 ${items.length} 条问题，直接粘贴给 Antigravity 即可！`));
+      };
+
+      document.getElementById("btn-export-md").onclick = () => {
+        const items = pendingItems();
+        if (!items.length) { showToast("问题本还是空的，先记一条问题吧"); return; }
+        const md = buildMarkdown(items);
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const d = new Date();
+        const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`;
+        a.href = url;
+        a.download = `待解答问题-${stamp}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("✓ 已导出 .md，存进 iCloud「跨境交付PM工作台」即可自动同步回 Mac！");
+      };
+
+      document.getElementById("btn-toggle-push").onclick = () => {
+        document.getElementById("push-box").classList.toggle("hidden");
+      };
+
+      document.getElementById("btn-push-now").onclick = async () => {
+        const ep = epInput.value.trim();
+        const statusEl = document.getElementById("push-status");
+        if (!ep) { statusEl.innerHTML = '<span class="t-err">请先填写接收端 URL（例如 http://192.168.x.x:8765/submit）</span>'; return; }
+        try { localStorage.setItem(EP_KEY, ep); } catch (e) {}
+        const items = list.filter(x => !x.synced);
+        if (!items.length) { statusEl.innerHTML = '<span class="t-warn">没有待提交的新问题。</span>'; return; }
+        if (!navigator.onLine) { statusEl.innerHTML = '<span class="t-warn">当前处于离线状态，联网后再点提交即可。</span>'; return; }
+
+        statusEl.innerHTML = '<span class="t-c1">正在提交 ' + items.length + ' 条问题…</span>';
+        try {
+          const res = await fetch(ep, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              exportedAt: nowStr(),
+              device: navigator.userAgent,
+              markdown: buildMarkdown(items),
+              questions: items
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const ids = new Set(items.map(x => x.id));
+          list = list.map(x => ids.has(x.id) ? { ...x, synced: true } : x);
+          persist();
+          statusEl.innerHTML = `<span class="t-ok bold">✓ 成功提交 ${items.length} 条问题到接收端！回到 Antigravity 直接说「处理 iCloud 新问题」即可。</span>`;
+          showToast("✓ 已成功同步到接收端！");
+        } catch (err) {
+          statusEl.innerHTML = `<span class="t-err">提交失败（${escHtml(err.message)}）：请确认 Mac 已运行 mac_inbox_receiver.py 且同 Wi-Fi；或直接点上方「一键复制 / 导出 .md」。</span>`;
+        }
+      };
+
+      document.getElementById("btn-clear-synced").onclick = () => {
+        const before = list.length;
+        list = list.filter(x => !x.synced);
+        persist();
+        showToast(`已清理 ${before - list.length} 条已提交记录`);
+      };
+
+      renderList();
+    })();
+  
+    /* ========= PWA SERVICE WORKER REGISTRATION ========= */
+    (() => {
+      if (!("serviceWorker" in navigator)) return;
+      const swBadge = document.getElementById("sw-badge");
+      function markReady() {
+        swBadge.textContent = "✓ 离线缓存就绪";
+        swBadge.className = "tag tag-online";
+      }
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (navigator.serviceWorker.controller || reg.active) markReady();
+          reg.addEventListener("updatefound", () => {
+            const w = reg.installing;
+            if (!w) return;
+            w.addEventListener("statechange", () => {
+              if (w.state === "activated") markReady();
+            });
+          });
+        }).catch(() => {});
+      });
+    })();
+</script>
+</body>
+</html>
