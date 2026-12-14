@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>跨境交付深度进阶 · 节点衔接 / 干系人边界 / 概念库</title>
+  <style>
+    :root {
+      --bg: #f5f7fb; --card: #ffffff; --card2: #f8fafc; --text: #0f172a;
+      --muted: #475569; --border: #dce3ee; --primary: #2563eb; --pfg: #ffffff;
+      --c1: #2563eb; --c2: #0d9488; --c3: #7c3aed; --ok: #16a34a; --warn: #d97706; --err: #dc2626;
+      --shadow: 0 2px 10px rgba(15,23,42,.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120; --card: #111827; --card2: #172033; --text: #f1f5f9;
+        --muted: #94a3b8; --border: #263348; --primary: #3b82f6; --pfg: #ffffff;
+        --c1: #60a5fa; --c2: #2dd4bf; --c3: #a78bfa; --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+        --shadow: 0 4px 16px rgba(0,0,0,.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120; --card: #111827; --card2: #172033; --text: #f1f5f9;
+      --muted: #94a3b8; --border: #263348; --primary: #3b82f6; --pfg: #ffffff;
+      --c1: #60a5fa; --c2: #2dd4bf; --c3: #a78bfa; --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+      --shadow: 0 4px 16px rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; padding: 0 0 calc(88px + env(safe-area-inset-bottom)) 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    .top {
+      position: sticky; top: 0; z-index: 40; background: var(--card);
+      border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
+      padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-weight: 600; }
+    .t-c1 { color: var(--c1); } .t-c2 { color: var(--c2); } .t-c3 { color: var(--c3); }
+    .t-ok { color: var(--ok); } .t-warn { color: var(--warn); } .t-err { color: var(--err); } .t-muted { color: var(--muted); }
+    .b-c1 { background: color-mix(in srgb, var(--c1) 12%, transparent); border-color: var(--c1); }
+    .b-c2 { background: color-mix(in srgb, var(--c2) 11%, transparent); border-color: var(--c2); }
+    .b-c3 { background: color-mix(in srgb, var(--c3) 12%, transparent); border-color: var(--c3); }
+    .b-ok { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: var(--ok); }
+    .b-warn { background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: var(--warn); }
+    .b-err { background: color-mix(in srgb, var(--err) 12%, transparent); border-color: var(--err); }
+    .bold { font-weight: 700; } .xs { font-size: 12px; } .sm { font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hidden { display: none !important; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 36px; padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card2); color: var(--text);
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+    .btn-p { background: var(--primary); border-color: var(--primary); color: var(--pfg); }
+    .btn-ask { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, transparent); }
+
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; -webkit-overflow-scrolling: touch; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card2); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: var(--pfg); }
+
+    .main { max-width: 1120px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+    .box { border-radius: 10px; border: 1px solid var(--border); padding: 10px 12px; background: var(--card2); }
+    .pills { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; -webkit-overflow-scrolling: touch; }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; min-height: 34px; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); border-color: var(--primary); color: var(--pfg); }
+
+    .grid { display: grid; gap: 10px; }
+    .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 820px) { .g-3, .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 580px) { .g-2, .g-3, .g-4 { grid-template-columns: 1fr; } }
+
+    .search {
+      width: 100%; min-height: 38px; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card2); font-size: 14px;
+    }
+    .link-chip {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      color: var(--primary); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 680px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--card2); font-weight: 700; color: var(--muted); }
+    .raci { display: inline-block; min-width: 22px; text-align: center; padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 11.5px; }
+    .r-R { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+    .r-A { background: color-mix(in srgb, var(--err) 18%, transparent); color: var(--err); }
+    .r-C { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+    .r-I { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+
+    .flash { outline: 2px solid var(--warn); outline-offset: 2px; transition: outline .3s; }
+    .fab {
+      position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 45;
+      min-height: 44px; padding: 9px 15px; border-radius: 999px; border: none;
+      background: var(--primary); color: var(--pfg); font-size: 13.5px; font-weight: 700;
+      box-shadow: 0 6px 20px rgba(37,99,235,.35); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(2,6,23,.58);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      width: 100%; max-width: 620px; max-height: 85vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .toast {
+      position: fixed; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 80; background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="row">
+        <div class="brand">
+          <span>跨境交付深度进阶 · 衔接 / 边界 / 概念库</span>
+          <span class="tag">纯离线</span>
+        </div>
+        <div class="row">
+          <button id="btn-theme" class="btn btn-sm">☀️/🌙 主题</button>
+          <button id="btn-open-q" class="btn btn-sm btn-p">📝 离线问题本 (<span id="q-cnt">0</span>)</button>
+        </div>
+      </div>
+      <div class="tabs" id="main-tabs">
+        <button class="tab active" data-view="seams">1. 🔗 节点间「隐形衔接」(6大接缝)</button>
+        <button class="tab" data-view="stakeholders">2. 🧭 12大干系人与「权责边界」</button>
+        <button class="tab" data-view="glossary">3. 📖 36词「联动概念库」</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ==================== VIEW 1: INTER-NODE SEAMS ==================== -->
+    <section id="view-seams" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <div class="bold" style="font-size:15.5px;">每两个大节点之间的「灰色衔接区」（PM 最容易漏项延误的真相）</div>
+            <div class="xs t-muted">项目延期很少死在主节点内部，80% 死在「A 做完了、B 没接住、中间交接件没人管」的 6 条接缝里。点击切换每条接缝下钻：</div>
+          </div>
+        </div>
+        <div id="seam-pills" class="pills"></div>
+      </div>
+
+      <div id="seam-detail" class="card" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: STAKEHOLDERS & BOUNDARIES ==================== -->
+    <section id="view-stakeholders" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <div class="bold" style="font-size:15.5px;">12 大干系人全景：「界」在哪里？各自管什么 & 绝对不管什么？</div>
+            <div class="xs t-muted">跨境交付的“界”本质是 <b>4 条法定切分线</b>：① 风险与费用界（Incoterms）② 货权与单据界（提单/LC）③ 法律合规主体界（境内收货人）④ 物理交接界（码头/厂区）。</div>
+          </div>
+        </div>
+        <div id="st-camps" class="pills"></div>
+        <div id="st-grid" class="grid g-2" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="bold" style="font-size:15px;margin-bottom:4px;">关键交接闸门 RACI 责任矩阵（一眼看清“出事到底谁背锅”）</div>
+        <div class="xs t-muted" style="margin-bottom:10px;">
+          <span class="raci r-A">A</span> 最终担责/法律追责人　
+          <span class="raci r-R">R</span> 实际执行动作方　
+          <span class="raci r-C">C</span> 必须前置协同/审阅方　
+          <span class="raci r-I">I</span> 仅知情/结果同步方
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>关键交付闸门</th>
+                <th>买方PM/业主</th>
+                <th>卖方PM/原厂</th>
+                <th>银行(LC/BG)</th>
+                <th>货代/船司</th>
+                <th>报关行</th>
+                <th>海关/市监</th>
+                <th>保险/现场</th>
+              </tr>
+            </thead>
+            <tbody id="raci-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: INTERACTIVE GLOSSARY ==================== -->
+    <section id="view-glossary" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="row">
+          <div>
+            <div class="bold" style="font-size:15.5px;">跨境交付 PM 概念库（36 核心词 · 点击关联词直接跳转）</div>
+            <div class="xs t-muted">按大白话定义 + 责任主体与边界 + 关联概念 + PM 避坑红线四维拆解，支持按关键词和模块实时筛选。</div>
+          </div>
+          <span id="gl-count" class="tag">36 词</span>
+        </div>
+        <input id="gl-search" class="search" type="search" placeholder="搜索术语/英文缩写/关键词（如：D/O、预裁定、VGM、软条款、监管年限、CCIC）…" />
+        <div id="gl-cats" class="pills"></div>
+      </div>
+      <div id="gl-grid" class="grid g-2"></div>
+    </section>
+  </main>
+
+  <button id="btn-fab" class="fab">📝 记个问题 (<span id="fab-cnt">0</span>)</button>
+
+  <!-- Shared Question Composer Modal (writes to same cb_pm_questions_v1 key!) -->
+  <div id="q-modal" class="modal-bg hidden">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+        <b>📝 离线记问题（与 AGY 总书架自动共享）</b>
+        <button class="btn btn-sm" onclick="document.getElementById('q-modal').classList.add('hidden')">关闭 ✕</button>
+      </div>
+      <div class="grid g-2">
+        <label class="xs t-muted">来源模块
+          <input id="qm-mod" type="text" style="width:100%;margin-top:4px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);" value="跨境交付深度进阶" />
+        </label>
+        <label class="xs t-muted">关联节点 / 干系人 / 概念
+          <input id="qm-ctx" type="text" style="width:100%;margin-top:4px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);" placeholder="自动带入" />
+        </label>
+      </div>
+      <label class="xs t-muted">你的问题或真实项目疑惑
+        <textarea id="qm-text" rows="3" style="width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);" placeholder="写下想回传 Antigravity 深度解答的问题…"></textarea>
+      </label>
+      <div class="row">
+        <label class="xs" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input id="qm-urgent" type="checkbox" /> 🔥 项目急问
+        </label>
+        <div class="row">
+          <button id="qm-copy" class="btn btn-sm">📋 复制全部待问给 AGY</button>
+          <button id="qm-save" class="btn btn-sm btn-p">💾 离线保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* ========= DATA 1: 6 INTER-NODE SEAMS (GLUE WORK) ========= */
+    const SEAMS = [
+      {
+        id: "s1",
+        short: "接缝 1：签约 ⇄ LC/BG 生效",
+        title: "接缝 1：商务签约 → 银行 LC/BG 真正生效（最易卡住项目开工日！）",
+        sla: "典型耗时：7~21 天（常被 PM 漏算在 WBS 里！）",
+        summary: "合同签完字不等于项目能开工！工厂不会在拿到有效预付款或无软条款 LC 前买长周期物料。",
+        inputs: ["双方签署主合同（含精确 Incoterms 2020 + 付款/验收条款）", "技术规格书与分批发货计划", "银行授信额度批复"],
+        hiddenWork: [
+          { step: "1. 合同条款 → 银行文本转译", who: "买方商务 + 卖方PM + 银行", desc: "主合同写“验收后释放”，但银行保函必须翻译成客观可核验文本（含硬失效日、收款生效条件、递减机制），否则银行拒开或开出见索即付毒保函。" },
+          { step: "2. 授信/保证金与外汇额度审批", who: "买方财务 + 开证行", desc: "买方企业内部走资金审批 + 外汇付汇备案 + 银行占额度，往往拖 1~2 周，直接吃掉制造排期。" },
+          { step: "3. 收到 LC 后 72 小时逐字审证 & 改证（MT707）", who: "卖方PM + 单证员 + 通知行", desc: "核查最迟装运期、21天交单期、是否允许分批/转运、提单类型是否匹配空/海运、有无买方客检软条款；发现问题必须先发 MT707 改证，改证费（71D）归谁要写清。" },
+          { step: "4. 预付款水单核销触发 APG 生效", who: "双方财务", desc: "APG 保函寄出后，确认预付款真实入账才正式触发“T0 开工倒计时（Effective Date）”。" }
+        ],
+        outputs: ["无软条款的正式 SWIFT MT700（或 MT707 改证确认）", "带「收款生效+递减条款」的 APG / PBG", "双方书面确认的《项目生效与开工日通知书（NTP）》"],
+        friction: "买方以为“签合同那天就算工期第 1 天”，卖方坚持“收到预付款 + 改完 LC 软条款那天才是第 1 天”——不签 NTP 生效通知，后期延期违约金（LD）必打官司！",
+        links: ["Incoterms 2020", "软条款", "MT700/MT707", "APG 预付款保函", "Deemed Acceptance"]
+      },
+      {
+        id: "s2",
+        short: "接缝 2：开工 ⇄ 3C/免表/制造三线并行",
+        title: "接缝 2：项目生效 → 3C 认证、免税免表、工厂制造三线口径对齐",
+        sla: "典型耗时：并行启动第 1~4 周（决定后面会不会港口卡死！）",
+        summary: "最致命的不是没去办 3C 和免表，而是「技术改了型号、报关归错了 HS、免表和箱单对不上号」——三张表口径打架！",
+        inputs: ["冻结版设备配置清单（BOM）", "设备铭牌样张与电气原理图", "最终用户项目/研发资质文件"],
+        hiddenWork: [
+          { step: "1. 先做 HS 编码预归类（必要时申请海关预裁定）", who: "买方关务 + 报关行 + 卖方工程师", desc: "先定准 10+3 位 HS 编码，才能同步查出所有监管字母（L=3C、A=法检、O=机电证、3=两用物项）及是否落入《不予免税目录》！" },
+          { step: "2. 锁定「三表一致」基准（BOM = 免表 = 3C型号）", who: "双方PM + 研发/技术", desc: "一旦向发改/海关递交免表或向 CQC 送测 3C，整机型号、关键电源型号、原产国、台数必须冻结！任何工程变更（ECN）必须先评估是否击穿免表和 3C。" },
+          { step: "3. 样机送测临时清关 & 海外审厂排期", who: "卖方工厂 + 认证代理", desc: "3C 样机寄往国内检测室需走「检测用途免办 3C」或 ATA 暂进；同时提前 6 周预约海外工厂审核员签证与档期。" },
+          { step: "4. 同步核查“随箱免费备件 / 锂电池 / 软件授权费”", who: "双方PM + 关务", desc: "备件/工具单独列价申报，内置电池提前做 UN38.3/MSDS，绑定软件费提前让关务评估完税价格边界。" }
+        ],
+        outputs: ["经报关行/海关预审的《HS 编码与监管条件清单》", "冻结版《发运型号与铭牌基准表》", "3C/免办受理号 & 免表审批进度表"],
+        friction: "研发在制造中期随手把设备电源换了个备选品牌或改了型号后缀，没通知关务——货到港一核对，3C 证书和免表全部作废！",
+        links: ["HS 编码", "海关预裁定", "监管条件 L/A/O/3", "免表", "免办 3C", "特许权使用费"]
+      },
+      {
+        id: "s3",
+        short: "接缝 3：完工 ⇄ 包装、预审单证与订舱",
+        title: "接缝 3：工厂完工（FAT） → 合规包装、单证草稿预审与锁舱发运",
+        sla: "典型耗时：开船/起飞前 T-21 天至 T-3 天",
+        summary: "货物只要离开工厂装上船，改错成本就会翻 10 倍。这一接缝就是全链路的「发运前准入硬闸门」。",
+        inputs: ["FAT 出厂验收合格报告", "3C 证书/免办证明/O 证/免表电子号", "精确装箱尺寸与毛净重"],
+        hiddenWork: [
+          { step: "1. 订舱谈判：锁 14~21 天 Free Time & 确认舱门限高", who: "负责主运费一方的PM + 货代", desc: "海运必须在订舱确认书里白纸黑字拿到目的港 14~21 天 Combined Free Time；空运核实单箱高 ≤ 155 cm（防超 160 cm 被踢去全货机）。" },
+          { step: "2. 包装与实物拍照验放（四必拍）", who: "卖方质量 + 买方远程核验", desc: "装柜前强制拍 4 组高清照：① 整机铭牌（型号/产地/CCC标）② 木箱 IPPC 熏蒸印章（或胶合板声明）③ 震动/倾斜指示器（ShockWatch/TiltWatch）④ 箱内固定与随箱备件清单。" },
+          { step: "3. 全套单证草稿交叉预审（Pre-Alert）", who: "卖方单证 + 买方报关行 + 双方PM", desc: "发货前 5~7 天把 Draft CI/PL/BL/CO（含 FTA 优惠原产地证）发给目的港报关行逐字核验——确保重量、件数、金额、HS、免表号 100% 匹配，并核对 LC 交单条款！" },
+          { step: "4. 死守起运港「三截」+ 投保生效", who: "卖方物流 + 货代 + 保险", desc: "按时提交截单 SI、截重 VGM（称重误差超限不给上船）、截关放行；确保货运险保单起保日期早于出厂装车日！" }
+        ],
+        outputs: ["目的港报关行签字确认的《单证草稿 OK 放行单》", "四必拍装柜留证包", "带 14天+ Free Time 的订舱确认书（SO）", "保单正本 + FTA 原产地证"],
+        friction: "货代催着赶船期，单证草稿没给目的港报关行看就开了船——结果提单收货人写错或产地证漏盖章，改提单费 USD 100+ 且货到港换不了单烧滞港费！",
+        links: ["Free Time 免用箱期", "VGM 核实总重", "IPPC 熏蒸标识", "FTA 优惠原产地证", "ICC(A) vs ICC(C)"]
+      },
+      {
+        id: "s4",
+        short: "接缝 4：在途运输 ⇄ 放单控货与抵港换单",
+        title: "接缝 4：干线在途 → 提单流转/交单收款 → 目的港换单（D/O）",
+        sla: "典型耗时：开船后至抵港前 48 小时（近洋航线极易「货等单」！）",
+        summary: "很多项目清关卡住不是海关慢，而是「货到了、提单还在快递/银行手里」或「目的港货代不给换提货单（D/O）」！",
+        inputs: ["已装船提单（B/L）或空运单（AWB）", "银行交单/尾款支付状态", "船公司到货通知（Arrival Notice）"],
+        hiddenWork: [
+          { step: "1. LC 交单冲刺（死守 21 天交单期与有效期）", who: "卖方单证 + 交单行 + 开证行", desc: "装船后 5 天内完成全套正本制单寄交银行，留足修改不符点的缓冲时间；开证行 5 个银行工作日内审单放行。" },
+          { step: "2. 放单指令（正本寄送 vs 电放）防钱货两空", who: "卖方财务 + 货代", desc: "非 LC 项目确认货款到账后立刻发书面电放指令（避免近洋船 3 天到港而正本快递 5 天才到）；未收齐款绝不电放！" },
+          { step: "3. 抵港前 48~72 小时提前申报 + 结清港杂换 D/O", who: "买方清关 + 目的港货代", desc: "凭舱单传输信息做「提前申报/两步申报」抢清关时间；CIF 项下提前核对目的港代理收费清单防天价高收，结费换取电子/纸质提货单（D/O）。" },
+          { step: "4. 盯紧「进境 14 天」滞报金红线", who: "买方PM + 报关行", desc: "运输工具申报进境之日起超 14 天未向海关申报，每天按完税价万分之五罚滞报金。" }
+        ],
+        outputs: ["银行承兑/收款凭证或电放确认函", "目的港换单凭证（D/O）", "海关提前申报回执"],
+        friction: "买方与卖方代理为目的港 3000 元拆箱/文件费扯皮 5 天，货代扣着 D/O 不放单，结果拖出 30000 元滞港费——PM 原则：先付争议小费提货止血，事后按合同追偿！",
+        links: ["正本 B/L / 电放 / SWB", "D/O 提货单", "不符点", "滞报金", "Demurrage 滞港费"]
+      },
+      {
+        id: "s5",
+        short: "接缝 5：口岸清关 ⇄ 异常查验与保税止血",
+        title: "接缝 5：单一窗口申报 → 海关审单/查验 → 缴税放行或应急止血",
+        sla: "正常 1~3 天；遇查验/审价/缺证 5~30 天+",
+        summary: "放行前一旦触发黄灯（审价/归类）或红灯（查验），PM 必须在 24 小时内决定「硬扛补资料 / 税款担保放行 / 转保税仓还空箱」。",
+        inputs: ["换单 D/O + 报关全套单证", "税费现金池（含 13% 增值税）或免表", "查验/价格质疑通知书"],
+        hiddenWork: [
+          { step: "1. 税费核对与电子缴税（或免表自动核扣）", who: "买方财务 + 报关行", desc: "核对关税与复合增值税金额无误后在单一窗口扣款；切忌免表未批时图快先交税放行（几乎不可退税！）。" },
+          { step: "2. 现场查验陪同与包装复原监控", who: "报关行查验员 + 买方代表", desc: "高精密设备被布控开箱查验时，安排懂设备的人员盯场，防止野蛮暴力撬箱碰坏机台，查验后监督重新封箱防雨。" },
+          { step: "3. 24 小时止血决策（担保放行 / 转保税仓）", who: "买方PM + 关务 + 财务", desc: "审价/归类争议预计超 5 天 → 立即交保证金或税款保函先提货；缺 3C/免表 → 立即申请转入港口保税仓拆箱还空柜，切断船司 Demurrage！" }
+        ],
+        outputs: ["海关《放行通知书》与《海关进口关税/增值税专用缴款书》", "查验无异常记录（或税款担保核销单）"],
+        friction: "财务不知道增值税要清关当天现金支付，走内部付款审批拖 4 天，白白耗光港口 Free Time！",
+        links: ["复合计税", "税款担保放行", "保税区暂存", "旧机电 CCIC", "Detention 滞箱费"]
+      },
+      {
+        id: "s6",
+        short: "接缝 6：放行提货 ⇄ 卸货索赔、SAT 验收与 3 年闭环",
+        title: "接缝 6：港口放行 → 厂区卸货开箱 → SAT 验收 → 撤保函 & 3 年监管归档",
+        sla: "到厂 1~3 天；SAT 2~8 周；合规留档 3 年！",
+        summary: "货进了工厂大门项目只完成了 85%：卸货摔损、保险报案超时、拖延验收卡保函、漏报免税年报，每一样都能让前期努力白费。",
+        inputs: ["海关放行单 + 国内特种车调度单", "厂区吊装方案与水电气就绪确认单", "保险单与保函清单"],
+        hiddenWork: [
+          { step: "1. 卸货前核验「谁负责卸货（DAP vs DPU）」+ 限时还空箱", who: "买方现场 + 国内拖车/吊装队", desc: "提前约好叉车/吊车与进厂通道，重箱到厂 24 小时内卸完立即归还空箱防 Detention 滞箱费。" },
+          { step: "2. 联合开箱验货与 24h 保险出险保全", who: "买卖双方现场 + 公估机构", desc: "对照 ShockWatch 变色情况联合开箱；若发现运输破损，**当场拍照留证、保留原包装、24~48 小时内书面通知保险公司并签发异常签收单**（签了“完好签收”再找保险公司直接拒赔！）。" },
+          { step: "3. 签署 SAT 终验 + 正式注销 PBG 保函（防双占授信）", who: "双方PM + 银行", desc: "拿 SAT 终验单收尾款、开 WBG（严格绑定双封顶截止日），并拿回 PBG 正本或让受益人银行发 MT799 注销电文释放银行授信。" },
+          { step: "4. 免税设备挂牌建账 + 全套单证 3 年归档", who: "买方资产部 + 关务/财务", desc: "免税设备贴监管标识，设未来 3 年每年 6 月 15 日年报提醒；全套合同/发票/水单/报关单归档备海关 3 年事后稽查。" }
+        ],
+        outputs: ["《到货开箱验货单》（或保险公估定损单）", "《SAT 终验合格证书》", "PBG 保函注销确认函", "《减免税设备监管台账》与 3 年稽查档案包"],
+        friction: "仓库签收员随手在货代回单上签了“外包装完好”，两周后开箱发现精密主轴震坏——保险公司和船公司双双拒赔，买方吞下百万损失！",
+        links: ["DPU vs DAP", "Deemed Acceptance", "PBG / WBG 保函", "海关监管年限", "3年海关稽查"]
+      }
+    ];
+
+    /* ========= DATA 2: 12 STAKEHOLDERS & BOUNDARIES ========= */
+    const STAKEHOLDERS = [
+      {
+        camp: "买卖双方内部", name: "1. 买方 PM / 进口项目业主", role: "项目总控 · 国内合规最终主体",
+        owns: "项目总里程碑、预算现金流（含 13% 增值税现金）、国内 3C/免表/O 证申办协调、工厂土建与吊装就绪、SAT 验收组织。",
+        boundary: "按 Incoterms 决定是否管国际运输；但只要是国内项目主体，**永远无法把中国海关法律责任、免税监管责任甩给海外卖方或报关行！**",
+        interfaces: "卖方 PM、内部采购/财务/关务、报关行、现场土建",
+        lever: "用「发运前准入闸门」锁死单证与 3C/免表齐套才放行装船，提前建 13% 税金现金池。"
+      },
+      {
+        camp: "买卖双方内部", name: "2. 卖方 PM / 海外设备原厂", role: "制造交付 · 出口与单证源头",
+        owns: "按规格制造与 FAT 测试、出口合规包装（防潮/IPPC 熏蒸/铭牌 CCC 标）、及时提供真实准确的 CI/PL/CO 与 3C 审厂配合、按 LC 要求零差错交单。",
+        boundary: "按约定 Incoterms 交付点切分货损风险；在中国无独立法人主体时，**无法合法替买方抵扣中国增值税或使用买方免税资质**。",
+        interfaces: "买方 PM、工厂生产/物流、单证员、通知行",
+        lever: "发货前强制交付「四必拍」照片与 Draft 单证供目的港预审；合同写死关键元器件变更须提前 60 天报备。"
+      },
+      {
+        camp: "买卖双方内部", name: "3. 采购 / 商务与法务", role: "合同边界架构师",
+        owns: "敲定 Incoterms 2020 精确地点、付款节点、LC/BG 文本框架、延期违约金（LD）与视同验收（Deemed Acceptance）、知识产权/软件费拆分合规。",
+        boundary: "签约后通常退出日常交付，**不会替 PM 盯船期、审箱单草稿或跑海关查验**。",
+        interfaces: "双方 PM、财务、银行、外部律师",
+        lever: "签约前拉 PM 参与条款评审，把「14天免箱期、ICC(A)升级、DAP清关延误归责、Deemed Acceptance」全部写进主合同！"
+      },
+      {
+        camp: "金融与保险", name: "4. 银行体系（开证行 / 保函行 / 通知行）", role: "信用中介 · 严格按文本付款机器",
+        owns: "审核 LC 单据是否「单证一致、单单一致」（UCP 600，5个工作日）、按 BG 见索即付条款审核索赔函并划款（URDG 758）、办理外汇收付。",
+        boundary: "**绝对不看实物、不查设备好不好、不管主合同到底谁违约！** 差一个标点就能拒付 LC，收到相符索赔函立刻划走 BG 保证金。",
+        interfaces: "买卖双方财务、单证员",
+        lever: "收到 LC 3 天内逐字审证消灭软条款；保函强制写死「收款生效 + 自动递减 + 硬失效日」。"
+      },
+      {
+        camp: "金融与保险", name: "5. 货运保险公司 & 公估机构", role: "在途风险财务兜底方",
+        owns: "按保单险别（ICC(A) 一切险 / ICC(C) 平安险）赔付运输途中的意外货损，出险后派公估师现场定损核赔。",
+        boundary: "**不赔固有缺陷、包装不良、清关延误导致的工期违约金（LD）或市价下跌！** 且到货发现破损若未保留现场/超期报案直接拒赔。",
+        interfaces: "投保方 PM、货代、收货现场仓库",
+        lever: "精密设备必买 ICC(A) 一切险（110%保额）+ 覆盖厂区卸货（DPU 时）；制定仓库「先验外箱与 ShockWatch 再签收」SOP。"
+      },
+      {
+        camp: "物流与承运", name: "6. 国际货代（Forwarder / NVOCC）", role: "物流组织代理人 · 订舱与单证协调",
+        owns: "比价订舱、安排起运港拖车/报关、出具货代提单（HBL）或协调船东单（MBL）、协调目的港代理换单与派送。",
+        boundary: "**货代大多只是代理人而非实际承运人**，货损法定赔偿限额极低（如按件/按公斤几美元），**绝不能指望货代全赔设备货损，也不保证海关不查验！**",
+        interfaces: "买卖双方物流、船司/航司、报关行",
+        lever: "买方控货代（FOB/FCA）最安全；订舱前白纸黑字锁死 14~21 天 Free Time 与目的港收费明细上限。"
+      },
+      {
+        camp: "物流与承运", name: "7. 船公司 / 航空公司（Actual Carrier）", role: "国际干线物理承运人",
+        owns: "提供集装箱/舱位与海上/空中干线运输、签发船东提单（MBL）/主空运单（MAWB）、按航线时刻靠泊卸货。",
+        boundary: "**按商业规则铁面执行**：错过 VGM/截关直接甩柜不等人；免费堆箱期一过按阶梯天价收 Demurrage/Detention，基本不因你清关困难而免单。",
+        interfaces: "国际货代、港口码头",
+        lever: "提前 2~6 周锁舱（尤其特种柜），用订舱前申请的 Combined Free Time 和“保税仓还空箱”应对卡关。"
+      },
+      {
+        camp: "口岸与关务", name: "8. 报关行 / 关务代理（Customs Broker）", role: "专业申报执行者",
+        owns: "提供 HS 预归类建议、在“单一窗口”录单申报、传递海关审单/查验指令、协助整理审价/归类说明材料并陪同现场查验。",
+        boundary: "**报关行只是受托操作方！** 在中国海关眼里，**境内收货人（买方企业）才是第一法律责任主体**——单证隐瞒备件或归类错导致补税罚款、降 AEO 信用，买单和背黑锅的是你！",
+        interfaces: "买方关务/PM、海关、目的港货代",
+        lever: "发货前 7 天把 Draft 单证交报关行预审；高货值争议设备不能只听报关行口头拍胸脯，必须向海关申请书面《预裁定》！"
+      },
+      {
+        camp: "政府与监管", name: "9. 中国海关（含原商检 CIQ 职能）", role: "国家进出境执法与征税机关",
+        owns: "HS 归类核定、成交价审价、征税与减免税审批（免表）、口岸布控查验（法检/IPPC/旧机电/危品）、**放行后 3 年内事后稽查与缉私**。",
+        boundary: "严格依法执政，**只认单证、法规与实物 100% 一致**，绝不因你的项目违约金压力而通融无证放行。",
+        interfaces: "境内收货人、报关行",
+        lever: "前置合规（预裁定 + 提前拿免表 + 备件如实列价）+ 异常时走法定救济通道（税款担保放行 / 主动披露保信用）。"
+      },
+      {
+        camp: "政府与监管", name: "10. 市场监管局 & 指定认证机构（CQC 等）", role: "中国市场产品安全准入守门人",
+        owns: "发布《3C 强制目录与界定表》、受理型式试验与工厂检查发证（CQC 等机构）、审批《免办 3C 证明》（地方市监局）及事后抽查核销。",
+        boundary: "只看产品技术边界与法定安全标准，**不负责口岸清关放行协调**；免办 3C 严禁流向商业销售，违规直接行政处罚（5~20 万）。",
+        interfaces: "买方/卖方合规、检测实验室、海关（系统联网核验）",
+        lever: "立项第 1 周冻结 BOM 判定 3C 路径（正式 12~16 周 / 免办 3~4 周 / 目录外 2 周），并建立免办物料装机台账。"
+      },
+      {
+        camp: "政府与监管", name: "11. 发改委 / 商务委 / 科技主管机关", role: "产业政策与前置许可审批方",
+        owns: "出具《国家鼓励发展项目确认书》（免税前置）、认定科研/企业技术中心免税资格、审批机电证（O 证）与两用物项许可证（3 证）。",
+        boundary: "**只批资质与额度，不处理港口扣货或具体税则归类**；拿到确认书后仍须再向主管海关换领《免表》才能报关。",
+        interfaces: "买方政府事务/项目立项部、海关减免税部门",
+        lever: "将发改/商务审批（4~8 周）前置在签约立项期并行跑，严防“货到港了免表还在审批中”。"
+      },
+      {
+        camp: "物流与承运", name: "12. 国内特种车队 / 吊装队 & 买方土建方", role: "最后一公里与现场落地执行方",
+        owns: "港口提柜送厂（含大件超限证）、厂区特种吊装就位、基础承重与水电气条件准备、配合空箱按期归还堆场。",
+        boundary: "买方土建未就绪或无吊装能力导致压车、不还空箱、拖延 SAT，**风险和滞箱费（Detention）全由买方自担**（DPU 项下卸货归卖方除外）。",
+        interfaces: "买方现场经理、目的港货代、卖方调试工程师",
+        lever: "抵港前 2 周做「厂区进场与卸货就绪评审」，确保车到当天卸完并 24h 内还空箱。"
+      }
+    ];
+
+    const RACI_ROWS = [
+      { gate: "1. Incoterms 与 LC/BG 合同条款锁定", vals: ["A/R","A/R","C","I","I","I","I"] },
+      { gate: "2. 3C 认证 / 免办 3C / 免税免表前置", vals: ["A","R/C","I","I","C","C","I"] },
+      { gate: "3. 订舱谈 14天 Free Time & 发运包装", vals: ["C/R*","R/C*","I","R","C","I","C"] },
+      { gate: "4. 单证草稿交叉预审 & LC 零不符点交单", vals: ["C","A/R","R","C","C","I","I"] },
+      { gate: "5. 中国口岸报关、缴税与商检查验应对", vals: ["A","C","I","C","R","R","I"] },
+      { gate: "6. 到厂卸货、破损 24h 报险与 SAT 撤保函", vals: ["A/R","R","C","C","I","I","R"] }
+    ];
+
+    /* ========= DATA 3: 36-TERM LINKED GLOSSARY ========= */
+    const GLOSSARY = [
+      // 贸易术语
+      { term: "Incoterms 2020", cat: "1.贸易术语", def: "国际商会(ICC)制定的 11 个国际贸易术语规则，精确切分买卖双方的费用、货损风险、清关与投保义务。", owner: "买卖双方商务与 PM", bound: "只管费用/风险/清关/投保，绝对不管「所有权转移」和「付款条件」！", pit: "漏写精确到门牌/港口的地点及 `Incoterms 2020` 版本号。", rel: ["CIF vs CIP","FOB vs FCA","DPU vs DAP","DDP 陷阱"] },
+      { term: "FOB vs FCA", cat: "1.贸易术语", def: "FOB 为海运装运港「装上船」转风险；FCA 为任何运输「货交第一承运人」转风险。", owner: "卖方交货 → 买方承运", bound: "FOB 仅限海运；集装箱提前交码头堆场用 FOB 会让卖方承担失控期风险。", pit: "空运或整柜海运硬用 FOB，出事责任极易扯皮；2020 版 FCA 已支持签发已装船提单用于 LC。", rel: ["Incoterms 2020","正本 B/L / 电放 / SWB","Free Time 免用箱期"] },
+      { term: "CIF vs CIP", cat: "1.贸易术语", def: "两者的费用均到目的港/地，但风险均在「起运地装船/交承运人」就已转给买方（双点分离）。", owner: "卖方付运费+买保险，买方担在途风险", bound: "2020 版核心差异：CIF 卖方仅强制买最低险 ICC(C)，CIP 强制买最高险 ICC(A) 一切险！", pit: "买方误把 CIF 当成“卖方保送到港”，货在海上进水损坏才发现 ICC(C) 根本不赔！", rel: ["ICC(A) vs ICC(C)","Incoterms 2020","D/O 提货单"] },
+      { term: "DPU vs DAP", cat: "1.贸易术语", def: "均为卖方包运至买方指定目的地、买方负责进口清关与税费；唯一区别是 DPU 卖方包「终站卸货」，DAP 买方卸货。", owner: "卖方干线+内陆 / 买方清关+税", bound: "DPU 是 11 个术语里唯一把「目的地卸货风险」压给卖方的条款。", pit: "买方清关/3C 卡关夹在卖方运输中间，合同必须写明清关延误产生的滞港费归买方！", rel: ["DDP 陷阱","Demurrage 滞港费","Detention 滞箱费"] },
+      { term: "DDP 陷阱", cat: "1.贸易术语", def: "完税后交货，卖方包办出口、运输、目的国进口清关与关税/增值税（但不包终站卸货）。", owner: "卖方全包至门口", bound: "海外卖方在中国通常无进口主体，无法抵扣 13% 中国增值税，也无法用买方免表。", pit: "国内买方进口设备无脑签 DDP，白丢 13% 增值税抵扣与项目免税资格！应改 DAP。", rel: ["DPU vs DAP","免表","复合计税"] },
+      { term: "ICC(A) vs ICC(C)", cat: "1.贸易术语", def: "伦敦协会货物保险条款：ICC(A) 相当于“一切险”（除除外责任全赔）；ICC(C) 相当于“平安险”（仅赔沉船/火灾/碰撞等重大海难）。", owner: "保险公司（CIF/CIP 由卖方代买）", bound: "均不赔包装不良、固有缺陷及交货延误违约金（LD）。", pit: "买方签 CIF 时忘记写明升级为 ICC(A)，雨水打湿/吊装摔损/偷窃全部自掏腰包。", rel: ["CIF vs CIP","Incoterms 2020"] },
+      // 银行金融
+      { term: "LC 信用证 (UCP 600)", cat: "2.金融工具", def: "买方银行向卖方出具的有条件付款承诺：只要提交完全符合条款的单据，银行必须付款。", owner: "开证行 + 通知行 + 卖方单证", bound: "银行只审单据不看实物！收单次日起最多 5 个银行工作日审单。", pit: "装运超期、超 21 天交单期或单据差一个字母，银行信用瞬间失效！", rel: ["软条款","不符点","MT700/MT707","正本 B/L / 电放 / SWB"] },
+      { term: "MT700/MT707", cat: "2.金融工具", def: "银行间 SWIFT 报文格式：MT700 是正式开立信用证报文，MT707 是信用证修改报文。", owner: "开证行 → 通知行", bound: "改证必须经卖方明确接受才生效，单方口头修改无效。", pit: "发现软条款只让买方微信口头答应“到时候不卡你”，未走 MT707 正式改证就发货，必遭拒付。", rel: ["LC 信用证 (UCP 600)","软条款"] },
+      { term: "软条款", cat: "2.金融工具", def: "LC 中把付款主动权偷偷交还给买方单方控制的毒条款（如“须由买方代表签发检验证书”）。", owner: "买方设坑 / 卖方审证拦截", bound: "一旦接受软条款，银行信用退化为买方商业信用。", pit: "未在收证 3 天内审证删掉客检证软条款，货发了买方不签字永不放款。", rel: ["LC 信用证 (UCP 600)","MT700/MT707","不符点"] },
+      { term: "不符点", cat: "2.金融工具", def: "卖方交单内容与 LC 条款或单据之间存在任何不一致（哪怕拼写/重量差 0.5kg/超期 1 天）。", owner: "卖方单证制造 / 开证行拒付", bound: "每个不符点常扣 USD 80~150，更重要的是让开证行有权拒付并把决定权交给买方。", pit: "发货前未做全套单证草稿交叉核对，导致买方借不符点趁火打劫砍价。", rel: ["LC 信用证 (UCP 600)","软条款"] },
+      { term: "BG 见索即付 (URDG 758)", cat: "2.金融工具", def: "独立于主合同的银行保函：只要受益人递交符合保函文本的索赔声明，银行不核查违约事实直接划款。", owner: "担保银行 + 申请人（卖方）", bound: "银行绝不介入买卖双方技术纠纷，被恶意索赔（Extend or Pay）只能先赔后诉。", pit: "签无截止日（Open-ended）或“须退回正本才失效”的死保函，授信被无限期占压。", rel: ["APG 预付款保函","PBG / WBG 保函","Deemed Acceptance"] },
+      { term: "APG 预付款保函", cat: "2.金融工具", def: "担保卖方收到预付款后按约交货，通常占合同额 10%~30%。", owner: "卖方银行开给买方", bound: "必须加双锁：① 实际收到全额预付款才生效；② 随分批发货单据按比例自动递减至零。", pit: "没写“收款生效”，钱没到账保函先被索赔；或货全发完了还占着 100% 银行额度。", rel: ["BG 见索即付 (URDG 758)","PBG / WBG 保函"] },
+      { term: "PBG / WBG 保函", cat: "2.金融工具", def: "PBG（履约保函，5~10%）保交货与验收；WBG（质保保函，5~10%）替代留置尾款保质保期维修。", owner: "卖方银行开给买方", bound: "严防 PBG 未注销就叠加开出 WBG 占双倍授信；WBG 须用“验收后12月或到货后18月孰早”双封顶。", pit: "买方自己土建没做好拖延 SAT 一年，导致 PBG 悬空甚至触发 Extend or Pay 勒索。", rel: ["BG 见索即付 (URDG 758)","Deemed Acceptance"] },
+      { term: "Deemed Acceptance", cat: "2.金融工具", def: "视同验收条款：约定货到现场 X 天内若非因卖方原因未完成验收，即法律上视同验收通过。", owner: "买卖双方主合同约定", bound: "保护卖方尾款、释放 PBG 及锁定质保期起算的核心护身符。", pit: "合同缺此条款，买方自身项目延期可无限期扣压尾款与履约保函。", rel: ["PBG / WBG 保函","BG 见索即付 (URDG 758)"] },
+      // 3C 准入
+      { term: "3C 强制认证 (CCC)", cat: "3.3C准入", def: "中国强制性产品认证制度，凡落入 CNCA 目录的产品未经认证并加贴标志不得进口、销售或商用。", owner: "国家认监委(CNCA) / 指定机构(CQC)", bound: "不看是不是“工业品”，只看产品技术边界是否在目录内；常规周期 8~14 周+（含型式试验与审厂）。", pit: "未把 3C 送样测试排入立项第 1 周并行关键路径，货到港无证扣货或退运。", rel: ["监管条件 L/A/O/3","免办 3C","3C 目录外确认","3C 自我声明"] },
+      { term: "免办 3C", cat: "3.3C准入", def: "《免予办理强制性产品认证证明》，仅限法定 5 类特殊用途（科研测试、工厂产线配套、最终用户维修件、展会、全数复出口）。", owner: "地方市场监管局在线审批", bound: "一票一证、限数量、专物专用，绝对禁止转售商用！事后市监局抽查核销。", pit: "拿“研发测试”免办清关后转卖商用，最高罚 5~20 万并拉黑；或售后单发备件（电源/工控机）忘提前 3 周办免办。", rel: ["3C 强制认证 (CCC)","3C 目录外确认"] },
+      { term: "3C 目录外确认", cat: "3.3C准入", def: "当 HS 编码带监管码 L 但设备参数超出 CNCA 界定（如超 1000V 或 ≤36V 纯直流）时出具的免管说明或第三方鉴定。", owner: "进口商技术团队 / 第三方鉴定机构", bound: "仅用于证明不在目录内，高风险口岸须提前确认海关是否认可自声明。", pit: "不做书面说明直接发运，口岸查验关员看到带电机/电源直接暂扣两周等鉴定。", rel: ["3C 强制认证 (CCC)","监管条件 L/A/O/3"] },
+      { term: "3C 自我声明", cat: "3.3C准入", def: "CNCA 对部分低风险目录产品（如部分低压电器/焊机/小电机）推出的简化评价方式（Mode A/B）。", owner: "生产者/进口商 + 实验室", bound: "绝不是“免检”！仍须做实验室检测并登录 CNCA 系统拿到自我声明编号才能报关。", pit: "误以为自我声明不用办手续直接发货，报关填不出系统编号卡关。", rel: ["3C 强制认证 (CCC)"] },
+      // 免税与监管
+      { term: "免表", cat: "4.免税监管", def: "《进出口货物征免税确认通知书》，主管海关核发的减免税核心通关凭证（前置审批约 4~8 周）。", owner: "发改/商务/科技部门 → 主管海关", bound: "必须在报关前拿到！且逐项锁定品名、型号、数量、HS 与原产国，改一项就退单。", pit: "货到港免表没批就图快按一般贸易交税放行——完税放行后几乎无法退税！", rel: ["鼓励类 vs 科教双免","税款担保放行","海关监管年限","DDP 陷阱"] },
+      { term: "鼓励类 vs 科教双免", cat: "4.免税监管", def: "鼓励类投资项目进口自用设备通常「只免关税、照征 13% 增值税」；科教/特定研发机构进口科研设备享受「关税 + 增值税双免」。", owner: "项目业主 / 科研研发主体", bound: "鼓励类须避开《不予免税目录》；科教研发免税设备严禁拉去商业量产线！", pit: "做鼓励类项目预算按“0 税”算，清关当天突然缺几百万 13% 增值税现金流。", rel: ["免表","复合计税","海关监管年限"] },
+      { term: "海关监管年限", cat: "4.免税监管", def: "减免税货物进口后受海关法定监管的年限：机器设备 3 年、机动车辆 6 年、船舶飞机 8 年。", owner: "境内免税主体（资产/关务部）", bound: "监管期内严禁擅自转让、出租、抵押、挪作他用或搬离申报地址，且每年 6 月 30 日前必须报年报！", pit: "集团内顺手调拨给外地分厂或拿去融资抵押，被海关稽查按剩余年限补税+重罚。", rel: ["免表","鼓励类 vs 科教双免","3年海关稽查"] },
+      { term: "保税区暂存", cat: "4.免税监管", def: "货物进入综合保税区/保税仓时暂缓征税，出区进入国内非保税市场时再照章纳税与验 3C。", owner: "区内仓储企业 / 进口商", bound: "保税 ≠ 免税！只是延迟交税和应急缓冲池。", pit: "误以为走保税区就能免税导致报价亏损；正确用法：免表/3C 未批货先到港时立刻转保税仓还空箱止血！", rel: ["免表","Demurrage 滞港费","税款担保放行"] },
+      { term: "税款担保放行", cat: "4.免税监管", def: "当免表已在海关受理审核中、或遇审价/归类争议急需提货时，凭等价保证金或银行税款保函先提货的法定通道。", owner: "买方财务 + 银行 + 海关", bound: "免税申请须已受理；后续凭正式免表或最终审价结果核销退还担保。", pit: "不知道有此合法救命通道，要么傻等交天价滞港费，要么直接完税丧失免税权。", rel: ["免表","保税区暂存","Demurrage 滞港费"] },
+      { term: "ATA 单证册", cat: "4.免税监管", def: "国际通用的“货物护照”，用于展会样机、短期借测设备、海外工程师随身调试工具的免税暂时进出境。", owner: "贸促会(CCPIT) / 进口方", bound: "必须在 6 个月内原状复运出境（如需延长须提前向海关申请延期）。", pit: "借测样机进境后忘了 6 个月死线没复运出境，被直接追缴全额税款与罚款。", rel: ["免办 3C","保税区暂存"] },
+      // 国际海空运
+      { term: "正本 B/L / 电放 / SWB", cat: "5.海空物流", def: "海运提单三大放货形态：正本 B/L 是强物权凭证；电放交回正本后电报放货；SWB（海运单）是非物权凭证，收货人凭身份直接提货。", owner: "船司/货代签发 · 卖方控货权", bound: "LC 默认要正本 B/L（常拒 SWB）；没收到 100% 货款绝不做电放、绝不签 SWB！", pit: "近洋航线用正本 B/L 快递太慢造成“货等单”滞港；或未收尾款先电放导致钱货两空。", rel: ["AWB 空运单","D/O 提货单","LC 信用证 (UCP 600)"] },
+      { term: "AWB 空运单", cat: "5.海空物流", def: "国际空运运输合同与收货凭证，随机抵达目的港机场。", owner: "航空公司 / 空运货代", bound: "**非物权凭证！** 无法背书控货，收货人凭到货通知与身份直接清关提货。", pit: "未收齐货款就走空运且收货人直接写买方，等于“裸奔”发货，极难拦截。", rel: ["正本 B/L / 电放 / SWB","空运泡重比 1:167"] },
+      { term: "空运泡重比 1:167", cat: "5.海空物流", def: "空运计费重取「实重」与「体积重（长×宽×高cm÷6000，快递÷5000）」之较大值。", owner: "航空公司 / 货代计费", bound: "同时受客机腹舱约 160 cm 限高约束，超 1 cm 必须排全货机，运价与周期大涨。", pit: "轻泡大机柜按体积重暴涨 3~5 倍运费，未提前拆解底座或压缩木箱尺寸。", rel: ["AWB 空运单","FCL / LCL / 特种柜"] },
+      { term: "FCL / LCL / 特种柜", cat: "5.海空物流", def: "FCL 整箱（独立铅封）；LCL 拼箱（多货主合用一柜）；特种柜（OT 开顶/FR 框架）用于超高超宽超重设备。", owner: "船公司 + 货代", bound: "LCL 同柜他人查验会连累整柜被扣；特种柜须提前 4~6 周锁舱且极易被甩柜。", pit: "≥15 CBM 精密设备为了省小钱走 LCL，结果目的港遭天价拆箱费且被同柜查验连坐。", rel: ["Free Time 免用箱期","Demurrage 滞港费","VGM 核实总重"] },
+      { term: "Free Time 免用箱期", cat: "5.海空物流", def: "集装箱抵港后船公司给予的免费用箱天数（常仅 4~7 天）；含场内免堆与场外免箱（Combined Free Time）。", owner: "船公司批复（订舱前谈判！）", bound: "只免船公司用箱费，**通常不含港务局收的 Port Storage 码头堆存费**。", pit: "订舱时不谈，货到港卡关了再求船司减免，一分钱不降；订舱前谈 14~21 天往往免费！", rel: ["Demurrage 滞港费","Detention 滞箱费"] },
+      { term: "Demurrage 滞港费", cat: "5.海空物流", def: "重箱卸在目的港码头内超过 Free Time 仍未提走，船公司按天阶梯暴涨收取的场内超期用箱费。", owner: "船公司收取 / 延误责任方承担", bound: "清关/3C/免表/换单卡壳即开始烧钱，超期后可达 USD 150~300+/柜/天。", pit: "卡关超 5 天无望放行仍干等在码头，不知道转保税仓还空箱止血。", rel: ["Detention 滞箱费","Free Time 免用箱期","保税区暂存"] },
+      { term: "Detention 滞箱费", cat: "5.海空物流", def: "重箱提出码头送往工厂后，超过免费期未将空箱还回船公司指定堆场产生的场外超期用箱费。", owner: "船公司收取 / 买方现场高发", bound: "买方厂区无叉车/无场地把集装箱当临时仓库必触发。", pit: "只盯着清关忘了提前约厂区吊车，重箱停在厂里一周没卸货被狠扣滞箱费。", rel: ["Demurrage 滞港费","DPU vs DAP"] },
+      { term: "VGM 核实总重", cat: "5.海空物流", def: "《国际海上人命安全公约》强制要求：出口整箱装船前必须申报精确核实毛重（集装箱皮重+货重）。", owner: "发货人 / 拖车过磅", bound: "与截单(SI)、截关合称起运港「三截」硬死线；未传 VGM 船公司依法拒绝装船！", pit: "漏传 VGM 或晚 2 小时送柜导致甩柜，整套项目进度顺延 7~14 天。", rel: ["FCL / LCL / 特种柜"] },
+      { term: "D/O 提货单", cat: "5.海空物流", def: "Delivery Order，收货人凭提单与缴清目的港费用后，从船代/货代换取的码头提货凭证。", owner: "目的港船代/货代签发", bound: "没换出 D/O 就无法提箱；CIF 下卖方指定货代常借扣 D/O 收高额目的港杂费。", pit: "为几千元目的港杂费与货代僵持一周，拖出几万元滞港费。", rel: ["正本 B/L / 电放 / SWB","Demurrage 滞港费"] },
+      // 中国海关清关
+      { term: "HS 编码", cat: "6.海关清关", def: "协调制度商品编码（中国报关 10 位商品码 + 3 位 CIQ 检验检疫码），是所有税率与监管证件的唯一总开关。", owner: "报关行建议 / 海关最终核定", bound: "差一位数可能让关税从 0% 跳到 10%，或突然冒出 3C/机电证/两用物项要求。", pit: "沿用国外供应商随便填的 6 位 HS，到中国口岸归类不符遭改单罚款。", rel: ["海关预裁定","监管条件 L/A/O/3","复合计税"] },
+      { term: "海关预裁定", cat: "6.海关清关", def: "进出口前 3 个月向注册地直属海关申请书面确认 HS 归类、完税价格或原产地的行政裁定。", owner: "企业申请 / 直属海关出具", bound: "全国海关 **3 年内统一有效**，是高货值复杂设备防归类扯皮的终极护身符。", pit: "千万级新型设备不提前做预裁定，仅凭报关行口头猜测发运，到港改判补税百万。", rel: ["HS 编码","特许权使用费"] },
+      { term: "监管条件 L/A/O/3", cat: "6.海关清关", def: "报关高频准入字母：L=3C强制认证、A=入境法检(商检)、O=机电自动进口许可证、3=两用物项许可证。", owner: "海关系统自动联网校验", bound: "缺任何一个对应证件，单一窗口直接退单不予放行。", pit: "只查了有没有 L(3C)，漏查 O(机电证，需提前1~2周网申) 或 3(两用物项) 导致卡关。", rel: ["HS 编码","3C 强制认证 (CCC)"] },
+      { term: "复合计税", cat: "6.海关清关", def: "中国进口环节增值税计税基数包含关税：增值税 = (CIF 完税价 + 进口关税 + 消费税) × 13%。", owner: "海关征税 / 买方财务缴付", bound: "关税为不可抵扣硬成本；13% 增值税一般纳税人可作进项抵扣，但清关当下须掏现金！", pit: "按“关税 10% + 增值税 13% = 23%”粗算预算，实际综合税负高达 24.3%。", rel: ["FTA 优惠原产地证","特许权使用费","鼓励类 vs 科教双免"] },
+      { term: "FTA 优惠原产地证", cat: "6.海关清关", def: "基于自贸协定（RCEP、中韩、中瑞、中澳、东盟 FORM E 等）签发的原产地证，可大幅减免甚至清零关税。", owner: "出口国官方机构/经核准出口商签发", bound: "须满足「直运规则」——经香港/新加坡等第三地中转必须补办《未再加工证明》，否则优惠作废！", pit: "忘了让日韩/瑞士供应商出 FTA 产地证，白白多交 5%~15% 关税及连带增值税。", rel: ["复合计税","IPPC 熏蒸标识"] },
+      { term: "滞报金", cat: "6.海关清关", def: "进口货物自运输工具申报进境之日起超过 14 天未向海关申报，按日征收完税价格万分之五（0.05%/天）的罚款。", owner: "中国海关征收（起征点 50 元）", bound: "与船公司 Demurrage 叠加征收，双重失血！", pit: "因等免表或等 3C 拖延超 14 天未申报，既交滞港费又挨海关滞报金。", rel: ["Demurrage 滞港费","免表"] },
+      { term: "IPPC 熏蒸标识", cat: "6.海关清关", def: "国际植物保护公约检疫标志：凡使用「实木」托盘或木箱包装的进口货，必须经热处理/熏蒸并加施清晰 IPPC 印章。", owner: "卖方包装厂 / 目的港海关商检查验", bound: "胶合板/免熏蒸复合板不需要，但只要有哪怕一根实木垫条没印 IPPC 标即违规！", pit: "海外工厂随手用了几块带树皮的普通实木木方垫设备，整箱被中国海关责令退运或口岸强制熏蒸销毁。", rel: ["旧机电 CCIC","监管条件 L/A/O/3"] },
+      { term: "旧机电 CCIC", cat: "6.海关清关", def: "凡非全新机电设备（含二手、返修机、海外用过哪怕 1 周的测试机）进口，须先核查旧机电准入并提前在海外办妥装运前检验（CCIC）。", owner: "中检集团(CCIC)海外机构 + 海关", bound: "部分旧机电属国家禁止进口目录；未检直接运抵中国口岸几乎 100% 责令退运+罚款！", pit: "把海外总部用过两周的测试样机按“新设备”申报，开箱见使用痕迹直接扣货退运。", rel: ["IPPC 熏蒸标识","监管条件 L/A/O/3"] },
+      { term: "特许权使用费", cat: "6.海关清关", def: "与进口设备绑定销售、买方必须支付的软件授权费、专利费或技术许可费。", owner: "买卖双方财务/关务 / 海关稽查", bound: "凡构成设备在华销售条件且与货物相关的特许权使用费，依法须计入完税价格缴税！", pit: "把 1000 万设备拆成 600 万硬件 + 400 万境外软件费企图省税，2 年后被海关稽查补税+日万分之五滞纳金。", rel: ["3年海关稽查","复合计税","海关预裁定"] },
+      { term: "3年海关稽查", cat: "6.海关清关", def: "货物清关放行不是终点！海关依法可在放行后 3 年内（减免税设备为整个监管期内及之后 3 年）上门调阅账簿与付汇单证。", owner: "海关稽查处", bound: "重点核查：特许权使用费漏报、关联交易低报审价、免税设备是否违规移机/抵押/挪用。", pit: "项目结项解散团队把报关单、水单和免税台账弄丢，遇到稽查举证不能直接重罚并降 AEO 信用。", rel: ["特许权使用费","海关监管年限"] }
+    ];
+
+    /* ========= HELPERS & THEME ========= */
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(window.__t); window.__t = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
+    (() => {
+      const K = "cb_pm_theme_v1";
+      const s = localStorage.getItem(K);
+      if (s === "dark" || s === "light") document.documentElement.setAttribute("data-theme", s);
+      document.getElementById("btn-theme").onclick = () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const sys = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = cur ? (cur === "dark" ? "light" : "dark") : (sys ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem(K, next); } catch(e) {}
+      };
+    })();
+
+    /* ========= MAIN VIEW SWITCHER ========= */
+    let activeView = "seams";
+    function switchView(v) {
+      activeView = v;
+      ["seams","stakeholders","glossary"].forEach(id => {
+        document.getElementById("view-" + id).classList.toggle("hidden", id !== v);
+      });
+      document.querySelectorAll("#main-tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+    }
+    document.querySelectorAll("#main-tabs .tab").forEach(b => b.onclick = () => switchView(b.dataset.view));
+
+    /* ========= JUMP TO GLOSSARY TERM ========= */
+    function jumpToTerm(termName) {
+      switchView("glossary");
+      glCat = "全部";
+      glSearch = "";
+      document.getElementById("gl-search").value = "";
+      renderGlossary();
+      const target = GLOSSARY.find(g => g.term === termName) || GLOSSARY.find(g => g.term.includes(termName) || termName.includes(g.term));
+      if (target) {
+        const id = "gl-" + GLOSSARY.indexOf(target);
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("flash");
+          setTimeout(() => el.classList.remove("flash"), 1600);
+          return;
+        }
+      }
+      document.getElementById("gl-search").value = termName;
+      glSearch = termName;
+      renderGlossary();
+    }
+
+    /* ========= RENDER VIEW 1: SEAMS ========= */
+    let activeSeam = "s1";
+    function renderSeams() {
+      const pEl = document.getElementById("seam-pills");
+      pEl.innerHTML = SEAMS.map(s => `<button data-s="${s.id}" class="pill ${s.id===activeSeam?'active':''}">${s.short}</button>`).join("");
+      pEl.querySelectorAll("button").forEach(b => b.onclick = () => { activeSeam = b.dataset.s; renderSeams(); });
+
+      const d = SEAMS.find(x => x.id === activeSeam);
+      document.getElementById("seam-detail").innerHTML = `
+        <div class="row" style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div>
+            <div class="bold" style="font-size:16px;">${d.title}</div>
+            <div class="xs t-warn bold" style="margin-top:3px;">⏱️ ${d.sla}</div>
+          </div>
+          <button class="btn btn-sm btn-ask" onclick="openAsk('节点衔接', '${d.short}')">+ 针对本接缝记问题</button>
+        </div>
+        <div class="box b-c1 sm"><b>核心洞察：</b>${d.summary}</div>
+        <div class="grid g-2 sm">
+          <div class="box">
+            <div class="bold t-c1" style="margin-bottom:5px;">📥 上游必须交过来的输入件</div>
+            <ul style="margin:0;padding-left:18px;">${d.inputs.map(x => `<li>${x}</li>`).join("")}</ul>
+          </div>
+          <div class="box b-ok">
+            <div class="bold t-ok" style="margin-bottom:5px;">📤 必须拿到的硬交付物（缺一不可过闸）</div>
+            <ul style="margin:0;padding-left:18px;">${d.outputs.map(x => `<li>${x}</li>`).join("")}</ul>
+          </div>
+        </div>
+        <div>
+          <div class="bold sm" style="margin-bottom:8px;">🔧 两个大节点之间藏着的 4 项隐形衔接工作</div>
+          <div class="grid g-2">
+            ${d.hiddenWork.map(w => `
+              <div class="box">
+                <div class="row" style="margin-bottom:4px;">
+                  <span class="bold sm">${w.step}</span>
+                  <span class="tag">${w.who}</span>
+                </div>
+                <div class="xs t-muted">${w.desc}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="box b-err sm"><b class="t-err">🚨 最高频扯皮现场：</b>${d.friction}</div>
+        <div class="row" style="padding-top:4px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="xs t-muted bold">🔗 关联概念（点击直达概念库）：</span>
+            ${d.links.map(l => `<button class="link-chip" onclick="jumpToTerm('${l}')">${l} →</button>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+    renderSeams();
+
+    /* ========= RENDER VIEW 2: STAKEHOLDERS & RACI ========= */
+    let activeCamp = "全部";
+    function renderStakeholders() {
+      const camps = ["全部", ...Array.from(new Set(STAKEHOLDERS.map(x => x.camp)))];
+      const cEl = document.getElementById("st-camps");
+      cEl.innerHTML = camps.map(c => `<button data-c="${c}" class="pill ${c===activeCamp?'active':''}">${c}</button>`).join("");
+      cEl.querySelectorAll("button").forEach(b => b.onclick = () => { activeCamp = b.dataset.c; renderStakeholders(); });
+
+      const list = activeCamp === "全部" ? STAKEHOLDERS : STAKEHOLDERS.filter(x => x.camp === activeCamp);
+      document.getElementById("st-grid").innerHTML = list.map(s => `
+        <div class="box" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="row">
+            <div>
+              <div class="bold" style="font-size:14.5px;">${s.name}</div>
+              <div class="xs t-c1 bold">${s.role}</div>
+            </div>
+            <div class="row">
+              <span class="tag">${s.camp}</span>
+              <button class="btn btn-sm btn-ask" onclick="openAsk('干系人边界', '${s.name}')">+ 问</button>
+            </div>
+          </div>
+          <div class="xs"><b class="t-ok">✓ 负责什么：</b>${s.owns}</div>
+          <div class="xs box b-err" style="padding:7px 9px;"><b class="t-err">🚧 绝对边界（不管什么 / 界在哪）：</b>${s.boundary}</div>
+          <div class="xs t-muted"><b>🔗 高频接口人：</b>${s.interfaces}</div>
+          <div class="xs"><b class="t-c3">🎯 PM 管控抓手：</b>${s.lever}</div>
+        </div>
+      `).join("");
+
+      const badgeHtml = v => v.split("/").map(ch => {
+        const clean = ch.replace("*","");
+        return `<span class="raci r-${clean}">${ch}</span>`;
+      }).join(" ");
+      document.getElementById("raci-body").innerHTML = RACI_ROWS.map(r => `
+        <tr>
+          <td class="bold">${r.gate}</td>
+          ${r.vals.map(v => `<td>${badgeHtml(v)}</td>`).join("")}
+        </tr>
+      `).join("") + `<tr><td colspan="8" class="xs t-muted">*注：第 3 项（订舱与发运）谁为 R 取决于 Incoterms——EXW/FCA/FOB 由买方主控订舱，CIF/CIP/DAP/DPU/DDP 由卖方主控订舱。</td></tr>`;
+    }
+    renderStakeholders();
+
+    /* ========= RENDER VIEW 3: GLOSSARY ========= */
+    let glCat = "全部", glSearch = "";
+    function renderGlossary() {
+      const cats = ["全部", ...Array.from(new Set(GLOSSARY.map(x => x.cat)))];
+      const cEl = document.getElementById("gl-cats");
+      cEl.innerHTML = cats.map(c => `<button data-c="${c}" class="pill ${c===glCat?'active':''}">${c}</button>`).join("");
+      cEl.querySelectorAll("button").forEach(b => b.onclick = () => { glCat = b.dataset.c; renderGlossary(); });
+
+      const kw = glSearch.trim().toLowerCase();
+      const items = GLOSSARY.map((g, i) => ({ ...g, idx: i })).filter(g =>
+        (glCat === "全部" || g.cat === glCat) &&
+        (!kw || g.term.toLowerCase().includes(kw) || g.def.toLowerCase().includes(kw) || g.owner.toLowerCase().includes(kw) || g.bound.toLowerCase().includes(kw) || g.pit.toLowerCase().includes(kw))
+      );
+      document.getElementById("gl-count").textContent = `${items.length} / ${GLOSSARY.length} 词`;
+
+      const grid = document.getElementById("gl-grid");
+      if (!items.length) {
+        grid.innerHTML = `<div class="card t-muted" style="grid-column:1/-1;text-align:center;">未匹配到「${glSearch}」，试试换个关键词（如：免表、3C、VGM、D/O）</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(g => `
+        <div id="gl-${g.idx}" class="card" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="row">
+            <div class="bold" style="font-size:15px;">${g.term}</div>
+            <div class="row">
+              <span class="tag">${g.cat}</span>
+              <button class="btn btn-sm btn-ask" onclick="openAsk('概念库', '${g.term}')">+ 问</button>
+            </div>
+          </div>
+          <div class="sm">${g.def}</div>
+          <div class="xs"><b class="t-c1">👤 归属干系人：</b>${g.owner}</div>
+          <div class="xs"><b class="t-warn">🚧 边界与前提：</b>${g.bound}</div>
+          <div class="xs"><b class="t-err">🚨 PM 避坑红线：</b>${g.pit}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
+            <span class="xs t-muted">关联：</span>
+            ${g.rel.map(r => `<button class="link-chip" onclick="jumpToTerm('${r}')">${r}</button>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+    document.getElementById("gl-search").addEventListener("input", e => { glSearch = e.target.value; renderGlossary(); });
+    renderGlossary();
+
+    /* ========= SHARED OFFLINE QUESTION NOTEBOOK (cb_pm_questions_v1) ========= */
+    const Q_KEY = "cb_pm_questions_v1";
+    function loadQs() { try { return JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch(e) { return []; } }
+    function updateQCnt() {
+      const pending = loadQs().filter(x => !x.synced).length;
+      document.getElementById("q-cnt").textContent = pending;
+      document.getElementById("fab-cnt").textContent = pending;
+    }
+    window.openAsk = function(mod, ctx) {
+      document.getElementById("qm-mod").value = mod || "跨境交付深度进阶";
+      document.getElementById("qm-ctx").value = ctx || "";
+      document.getElementById("q-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("qm-text").focus(), 100);
+    };
+    document.getElementById("btn-open-q").onclick = () => openAsk("跨境交付深度进阶", activeView);
+    document.getElementById("btn-fab").onclick = () => openAsk("跨境交付深度进阶", activeView);
+    document.getElementById("q-modal").onclick = () => document.getElementById("q-modal").classList.add("hidden");
+
+    document.getElementById("qm-save").onclick = () => {
+      const text = document.getElementById("qm-text").value.trim();
+      if (!text) { showToast("请先输入问题内容"); return; }
+      const d = new Date();
+      const pad = n => String(n).padStart(2,"0");
+      const time = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const list = loadQs();
+      list.unshift({
+        id: String(Date.now()) + Math.random().toString(16).slice(2,6),
+        module: document.getElementById("qm-mod").value.trim() || "跨境交付深度进阶",
+        ctx: document.getElementById("qm-ctx").value.trim(),
+        text,
+        urgent: document.getElementById("qm-urgent").checked,
+        time,
+        synced: false
+      });
+      try { localStorage.setItem(Q_KEY, JSON.stringify(list)); } catch(e) {}
+      document.getElementById("qm-text").value = "";
+      document.getElementById("qm-urgent").checked = false;
+      document.getElementById("q-modal").classList.add("hidden");
+      updateQCnt();
+      showToast("✓ 已离线保存，并自动同步到总书架问题本！");
+    };
+
+    document.getElementById("qm-copy").onclick = () => {
+      const list = loadQs();
+      const pending = list.filter(x => !x.synced);
+      const use = pending.length ? pending : list;
+      if (!use.length) { showToast("问题本里还没有记录"); return; }
+      const md = ["# AGY 书架 · 离线待解答问题清单", ""].concat(
+        use.map((q, i) => `## ${i+1}. ${q.urgent ? "🔥 [项目急问] " : ""}[${q.module}]${q.ctx ? " · " + q.ctx : ""}\n- 记录时间：${q.time}\n- 问题内容：${q.text}\n`)
+      ).join("\n");
+      const done = () => showToast("✓ 已复制 " + use.length + " 条问题，直接粘贴给 Antigravity 即可！");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md).then(done).catch(() => {
+          const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); done();
+        });
+      } else {
+        const ta = document.createElement("textarea"); ta.value = md; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); done();
+      }
+    };
+    updateQCnt();
+  </script>
+
+<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
+<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</body>
+</html>
