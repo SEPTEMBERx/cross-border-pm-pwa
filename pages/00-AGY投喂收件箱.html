@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-no-mini-ask="1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="AGY 投喂箱" />
+  <title>AGY 投喂收件箱（链接 · 识图 · 追问）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb; --card: #ffffff; --card2: #f8fafc; --text: #0f172a;
+      --muted: #475569; --border: #dbe3ef; --primary: #2563eb; --pfg: #ffffff;
+      --purple: #7c3aed; --ok: #16a34a; --warn: #d97706; --err: #dc2626;
+      --shadow: 0 2px 10px rgba(15, 23, 42, .06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120; --card: #111827; --card2: #172033; --text: #f1f5f9;
+        --muted: #94a3b8; --border: #263348; --primary: #3b82f6; --pfg: #ffffff;
+        --purple: #8b5cf6; --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+        --shadow: 0 4px 16px rgba(0, 0, 0, .35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120; --card: #111827; --card2: #172033; --text: #f1f5f9;
+      --muted: #94a3b8; --border: #263348; --primary: #3b82f6; --pfg: #ffffff;
+      --purple: #8b5cf6; --ok: #4ade80; --warn: #fbbf24; --err: #f87171;
+      --shadow: 0 4px 16px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 0 0 calc(92px + env(safe-area-inset-bottom)) 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+    }
+    .top {
+      position: sticky; top: 0; z-index: 30; background: var(--card);
+      border-bottom: 1px solid var(--border); box-shadow: var(--shadow);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .main { max-width: 820px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+    }
+    .sec-t { font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .muted { font-size: 12px; color: var(--muted); }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-weight: 600; }
+    .tag-ok { border-color: var(--ok); color: var(--ok); }
+    .tag-warn { border-color: var(--warn); color: var(--warn); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-sm { min-height: 30px; padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-p { background: var(--primary); border-color: var(--primary); color: var(--pfg); }
+    .btn-pu { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .btn-err { border-color: var(--err); color: var(--err); }
+    .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .preset {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); cursor: pointer; text-align: left;
+    }
+    .preset b { font-size: 13px; }
+    .preset span { font-size: 11px; color: var(--muted); }
+    .preset.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    textarea, input[type="text"] {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font: inherit; resize: vertical;
+    }
+    .link-list { display: flex; flex-direction: column; gap: 8px; }
+    .link-card {
+      border: 1px solid var(--border); border-radius: 11px; padding: 10px; background: var(--card2);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .link-url { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; color: var(--primary); }
+    .img-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) { .img-grid { grid-template-columns: 1fr; } }
+    .img-card {
+      border: 1px solid var(--border); border-radius: 11px; padding: 8px; background: var(--card2);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .img-thumb { width: 100%; height: 140px; object-fit: contain; border-radius: 8px; background: rgba(0, 0, 0, .14); }
+    details.adv { border: 1px dashed var(--border); border-radius: 11px; padding: 8px 10px; background: var(--card2); }
+    details.adv summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .adv-body { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+    .tab { min-height: 34px; padding: 4px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .q-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--card2); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .modal-bg { position: fixed; inset: 0; z-index: 70; background: rgba(2, 6, 23, .62); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal { width: 100%; max-width: 620px; max-height: 86vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .code { padding: 9px 11px; border-radius: 9px; background: var(--card2); border: 1px solid var(--border); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 90; background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; max-width: 90vw; text-align: center; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap row">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <b style="font-size:16px;">📮 AGY 投喂收件箱</b>
+        <span id="draft-tag" class="tag tag-ok">草稿自动保存</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button id="btn-sc-help" class="btn btn-sm" type="button">⚡ 快捷指令配置</button>
+        <button id="btn-theme" class="btn btn-sm" type="button">☀️/🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- 1. One-tap Scene Presets -->
+    <section class="card">
+      <div class="sec-t">
+        <span>1. 一键场景预设（点一下自动配好全部芯片）</span>
+        <span id="preset-hint" class="muted">当前：深度归档</span>
+      </div>
+      <div class="presets" id="preset-grid"></div>
+    </section>
+
+    <!-- 2. Paste Content / Links & Upload Images -->
+    <section class="card">
+      <div class="sec-t">
+        <span>2. 粘贴内容 / 一组链接 · 上传手机图片</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-paste" class="btn btn-sm btn-p" type="button">📋 读剪贴板</button>
+          <button id="btn-clear-input" class="btn btn-sm" type="button">清空</button>
+        </div>
+      </div>
+      <textarea id="raw-input" rows="4" placeholder="随便粘贴微信/X/网页的一组链接（混着标题也行，下面会自动拆成独立链接卡片），或直接写/语音输入想法…"></textarea>
+
+      <!-- Auto-extracted Links -->
+      <div id="links-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+        <div class="row">
+          <b style="font-size:12.5px;">🔗 已自动拆出 <span id="link-cnt">0</span> 条链接（不点微调则默认跟整组关注点走）</b>
+          <span class="tag">组链接模式</span>
+        </div>
+        <div id="link-list" class="link-list"></div>
+      </div>
+
+      <!-- Phone Image Picker -->
+      <div class="row" style="border-top:1px solid var(--border);padding-top:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="btn btn-sm" for="img-picker">📷 添加手机图片 / 截图</label>
+          <input id="img-picker" type="file" accept="image/*" multiple class="hidden" />
+          <span id="img-summary" class="muted">支持多图，自动按长边 1600px 清晰压缩</span>
+        </div>
+        <button id="btn-clear-imgs" class="btn btn-sm hidden" type="button">清空图片</button>
+      </div>
+      <div id="img-grid" class="img-grid"></div>
+    </section>
+
+    <!-- 3. Always-visible Core Chips + Collapsible Advanced -->
+    <section class="card">
+      <div class="sec-t"><span>3. 告诉 AGY 放哪里、重点看什么（全点选）</span></div>
+
+      <div>
+        <div class="muted" style="margin-bottom:5px;font-weight:700;">归属专题（单选）</div>
+        <div id="chips-topic" class="chips"></div>
+      </div>
+
+      <div>
+        <div class="muted" style="margin-bottom:5px;font-weight:700;">整组关注重点（可多选）</div>
+        <div id="chips-focus" class="chips"></div>
+      </div>
+
+      <div>
+        <div class="muted" style="margin-bottom:5px;font-weight:700;">补充一句背景 / 提问（可选，手机可用语音直接说）</div>
+        <input id="extra-note" type="text" placeholder="例如：重点看适不适用我们的跨境清关/预算项目，把里面的流程图转出来…" />
+      </div>
+
+      <details class="adv">
+        <summary>
+          <span>⚙️ 高级选项（输出形式 · 紧急度 · 隐私 · 快捷指令名）</span>
+          <span id="adv-summary" class="muted">展开 ▾</span>
+        </summary>
+        <div class="adv-body">
+          <div>
+            <div class="muted" style="margin-bottom:5px;font-weight:700;">期望输出结构（可多选）</div>
+            <div id="chips-out" class="chips"></div>
+          </div>
+          <div>
+            <div class="muted" style="margin-bottom:5px;font-weight:700;">处理优先级</div>
+            <div id="chips-prio" class="chips"></div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--warn);font-weight:600;">
+            <input id="chk-private" type="checkbox" /> 🔒 含敏感或项目机密（严禁推上公网书架，仅存私有 Obsidian）
+          </label>
+          <div class="row">
+            <span class="muted">iOS 快捷指令名称：</span>
+            <input id="sc-name" type="text" value="AGY收件箱入库" style="max-width:220px;padding:6px 9px;font-size:12.5px;" />
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 4. Send Action Bar -->
+    <section class="card">
+      <div class="row" style="gap:8px;">
+        <button id="btn-send-now" class="btn btn-p" style="flex:1;min-width:220px;min-height:44px;font-size:14px;" type="button">🚀 立即发进 Obsidian（快捷指令静默入库）</button>
+        <button id="btn-queue-add" class="btn" style="min-height:44px;" type="button">📥 先攒着待发</button>
+      </div>
+      <div class="row" style="gap:6px;">
+        <button id="btn-obs-direct" class="btn btn-sm btn-pu" type="button">🟣 无图直写 Obsidian</button>
+        <button id="btn-export-pkg" class="btn btn-sm" type="button">💾 导出投喂包 (.agy-inbox.json)</button>
+        <button id="btn-copy-md" class="btn btn-sm" type="button">📋 仅复制任务单</button>
+      </div>
+      <div class="muted">提示：含手机图片时点「立即发进 Obsidian」会自动把图文打包进剪贴板并唤起快捷指令静默写入 iCloud；无图或 Mac 端可直接点「无图直写 Obsidian」或「导出投喂包」。</div>
+    </section>
+
+    <!-- 5. Unified Outbox / Bookshelf @AGY / History -->
+    <section class="card">
+      <div class="tabs">
+        <button class="tab on" data-tab="outbox" type="button">📥 待发队列 (<span id="cnt-outbox">0</span>)</button>
+        <button class="tab" data-tab="shelf" type="button">📝 书架记@AGY (<span id="cnt-shelf">0</span>)</button>
+        <button class="tab" data-tab="history" type="button">🕘 发信历史 (<span id="cnt-hist">0</span>)</button>
+      </div>
+      <div id="panel-outbox" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="panel-shelf" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div id="panel-history" class="hidden" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+  </main>
+
+  <!-- iOS Shortcut Setup Guide Modal -->
+  <div id="sc-modal" class="modal-bg hidden">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="row" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+        <b>⚡ iOS 快捷指令「AGY收件箱入库」一次性配置（8 步）</b>
+        <button class="btn btn-sm" onclick="document.getElementById('sc-modal').classList.add('hidden')" type="button">关闭 ✕</button>
+      </div>
+      <div class="muted">在 iPhone / iPad 打开苹果自带「快捷指令」App，新建一个名为 <b>AGY收件箱入库</b> 的快捷指令，依次添加以下 8 个原生动作（全程私有，仅写入你自己的 iCloud）：</div>
+      <div class="code">1. 获取剪贴板（Get Clipboard）
+2. 从输入获取词典（Get Dictionary from Clipboard）
+3. 获取词典值：键填 images（变量记为 图片列表）
+4. 重复列表中的每一项（Repeat with Each in 图片列表）：
+   4a. 获取词典值：键填 base64 → 对其执行「Base64 编码：解码」
+   4b. 获取词典值：键填 filename（设为文件名）
+   4c. 存储文件（Save File）：关闭「询问存储位置」，子路径填：
+       Obsidian/AGY 专题知识库/00-收件箱/附件/【filename】
+5. 结束重复
+6. 获取词典值：从第 2 步词典取键 markdown
+7. 追加到文本文件（Append to Text File）：
+   文件路径选 iCloud Drive → Obsidian/AGY 专题知识库/00-收件箱/01-待整理输入池.md
+8. 显示通知：「✅ 已写入 AGY 收件箱」</div>
+      <div class="row">
+        <button id="btn-copy-sc-guide" class="btn btn-sm btn-p" type="button">📋 复制配置步骤</button>
+        <button id="btn-test-sc" class="btn btn-sm" type="button">🧪 复制测试 JSON 并测试唤起</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (() => {
+      const OBS_VAULT = "AGY 专题知识库";
+      const OBS_INPUT = "00-收件箱/01-待整理输入池.md";
+      const OBS_QUEUE = "00-收件箱/02-待AGY解答与决策（@AGY）.md";
+      const DRAFT_KEY = "agy_composer_draft_v1";
+      const OUTBOX_KEY = "agy_composer_outbox_v1";
+      const HIST_KEY = "agy_composer_hist_v1";
+      const SHELF_KEY = "cb_pm_questions_v1";
+      const THEME_KEY = "cb_pm_theme_v1";
+
+      const PRESETS = [
+        { id: "archive", icon: "📚", name: "深度归档", sub: "自动分类+建双链", topic: "🤖 让 AGY 自动判断", focus: ["核心框架与观点", "架构/流程图"], out: ["入库 Obsidian 概念与双链", "画 Mermaid 流程图"], prio: "🟢 普通攒批" },
+        { id: "decide", icon: "⚖️", name: "做决策对比", sub: "D1/D2+风控避坑", topic: "跨境交付PM", focus: ["数据与方案对比", "风控与避坑点"], out: ["输出 D1/D2 决策简报", "输出可执行 Checklist"], prio: "🔥 急需用于决策" },
+        { id: "ocr", icon: "🖼️", name: "识图画流程", sub: "提文字+Mermaid", topic: "🤖 让 AGY 自动判断", focus: ["提取图内文字", "架构/流程图"], out: ["画 Mermaid 流程图", "入库 Obsidian 概念与双链"], prio: "🟢 普通攒批" },
+        { id: "quick", icon: "⚡", name: "快速暂存", sub: "先存底后续展开", topic: "🤖 让 AGY 自动判断", focus: ["先存底待展开"], out: ["先总结给我看，暂不入库"], prio: "📎 仅存底" }
+      ];
+      const TOPICS = ["🤖 让 AGY 自动判断", "PMBOK第八版", "跨境交付PM", "AI工程与批判性思维", "个人商业与财富策略", "开发者工具与效率基建", "高效学习与元学习", "内容创作与认知成长", "Obsidian与PKM自动化", "投资入门知识库", "深度工作与一人事业"];
+      const FOCUSES = ["核心框架与观点", "架构/流程图", "数据与方案对比", "实操步骤/SOP", "风控与避坑点", "提取图内文字", "先存底待展开"];
+      const LINK_FOCUSES = ["只看架构/流程", "只看数据/对比", "提实操SOP", "核风控避坑", "提炼金句/案例"];
+      const IMG_INTENTS = ["提文字/画流程图", "转对照表", "保留原图入库", "背景证据"];
+      const OUTS = ["入库 Obsidian 概念与双链", "输出 D1/D2 决策简报", "画 Mermaid 流程图", "做成 iPad 离线页 (/ipad)", "输出可执行 Checklist", "先总结给我看，暂不入库"];
+      const PRIOS = ["🟢 普通攒批", "🔥 急需用于决策", "📎 仅存底"];
+
+      // IndexedDB for compressed images (avoids 5MB localStorage limit)
+      let dbPromise = null;
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open("agy_inbox_db_v1", 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("images")) db.createObjectStore("images", { keyPath: "id" });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+        return dbPromise;
+      }
+      async function idbPutImg(rec) {
+        const db = await openDB(); if (!db) return;
+        return new Promise((res) => {
+          const tx = db.transaction("images", "readwrite");
+          tx.objectStore("images").put(rec);
+          tx.oncomplete = () => res(); tx.onerror = () => res();
+        });
+      }
+      async function idbGetImg(id) {
+        const db = await openDB(); if (!db) return null;
+        return new Promise((res) => {
+          const tx = db.transaction("images", "readonly");
+          const req = tx.objectStore("images").get(id);
+          req.onsuccess = () => res(req.result || null); req.onerror = () => res(null);
+        });
+      }
+      async function idbDelImg(id) {
+        const db = await openDB(); if (!db) return;
+        return new Promise((res) => {
+          const tx = db.transaction("images", "readwrite");
+          tx.objectStore("images").delete(id);
+          tx.oncomplete = () => res(); tx.onerror = () => res();
+        });
+      }
+
+      // State
+      const state = {
+        preset: "archive",
+        raw: "",
+        links: [], // { url, source, open, focuses:[], note }
+        images: [], // { id, filename, sizeKb, intent, note, dataUrl } (dataUrl kept in memory + IDB)
+        topic: TOPICS[0],
+        focuses: ["核心框架与观点", "架构/流程图"],
+        outs: ["入库 Obsidian 概念与双链", "画 Mermaid 流程图"],
+        prio: PRIOS[0],
+        isPrivate: false,
+        extraNote: "",
+        scName: "AGY收件箱入库",
+        activeTab: "outbox"
+      };
+
+      const $ = (id) => document.getElementById(id);
+      function toast(msg) {
+        const el = $("toast"); el.textContent = msg; el.classList.remove("hidden");
+        clearTimeout(window.__tt); window.__tt = setTimeout(() => el.classList.add("hidden"), 2500);
+      }
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+      }
+      function nowInfo() {
+        const d = new Date(), p = n => String(n).padStart(2, "0");
+        return {
+          human: `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`,
+          stamp: `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+        };
+      }
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea"); ta.value = text;
+        ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      function loadJson(k, def) {
+        try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(def)); } catch (e) { return def; }
+      }
+      function saveJson(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+      }
+
+      // Theme
+      (() => {
+        const s = localStorage.getItem(THEME_KEY);
+        if (s === "dark" || s === "light") document.documentElement.setAttribute("data-theme", s);
+        $("btn-theme").onclick = () => {
+          const cur = document.documentElement.getAttribute("data-theme");
+          const sys = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const next = cur ? (cur === "dark" ? "light" : "dark") : (sys ? "light" : "dark");
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        };
+      })();
+
+      // Persistence for draft
+      function saveDraft() {
+        saveJson(DRAFT_KEY, {
+          preset: state.preset, raw: state.raw, links: state.links,
+          imgMeta: state.images.map(x => ({ id: x.id, filename: x.filename, sizeKb: x.sizeKb, intent: x.intent, note: x.note })),
+          topic: state.topic, focuses: state.focuses, outs: state.outs, prio: state.prio,
+          isPrivate: state.isPrivate, extraNote: state.extraNote, scName: state.scName
+        });
+        $("draft-tag").textContent = "已自动存草稿";
+      }
+
+      async function loadDraft() {
+        const d = loadJson(DRAFT_KEY, null);
+        if (!d) return;
+        state.preset = d.preset || "archive";
+        state.raw = d.raw || "";
+        state.links = Array.isArray(d.links) ? d.links : [];
+        state.topic = d.topic || TOPICS[0];
+        state.focuses = Array.isArray(d.focuses) ? d.focuses : state.focuses;
+        state.outs = Array.isArray(d.outs) ? d.outs : state.outs;
+        state.prio = d.prio || PRIOS[0];
+        state.isPrivate = !!d.isPrivate;
+        state.extraNote = d.extraNote || "";
+        state.scName = d.scName || "AGY收件箱入库";
+        $("raw-input").value = state.raw;
+        $("extra-note").value = state.extraNote;
+        $("chk-private").checked = state.isPrivate;
+        $("sc-name").value = state.scName;
+        if (Array.isArray(d.imgMeta) && d.imgMeta.length) {
+          const loaded = [];
+          for (const m of d.imgMeta) {
+            const rec = await idbGetImg(m.id);
+            if (rec && rec.dataUrl) loaded.push({ ...m, dataUrl: rec.dataUrl });
+          }
+          state.images = loaded;
+        }
+      }
+
+      // URL Extraction
+      function detectSource(u) {
+        const s = u.toLowerCase();
+        if (s.includes("mp.weixin.qq.com")) return "💬 微信";
+        if (s.includes("x.com/") || s.includes("twitter.com/")) return "𝕏 X";
+        if (s.includes("github.com/")) return "🐙 GitHub";
+        if (s.includes("youtube.com/") || s.includes("youtu.be/")) return "🎬 YouTube";
+        return "🌐 网页";
+      }
+      function syncLinksFromRaw() {
+        const matches = state.raw.match(/https?:\/\/[^\s"'<>）)】，。；、]+/g) || [];
+        const unique = [];
+        const seen = new Set();
+        for (let u of matches) {
+          u = u.replace(/[.,;:!?)\]]+$/, "");
+          if (!seen.has(u)) { seen.add(u); unique.push(u); }
+        }
+        const prevMap = new Map(state.links.map(x => [x.url, x]));
+        state.links = unique.map(u => prevMap.get(u) || { url: u, source: detectSource(u), open: false, focuses: [], note: "" });
+        renderLinks();
+      }
+
+      // Image compression (max side 1600px)
+      function compressFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("读取图片失败"));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("图片解析失败"));
+            img.onload = () => {
+              const MAX = 1600;
+              let w = img.width, h = img.height;
+              if (w > MAX || h > MAX) {
+                if (w >= h) { h = Math.round(h * MAX / w); w = MAX; }
+                else { w = Math.round(w * MAX / h); h = MAX; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+              const kb = Math.max(1, Math.round((dataUrl.length * 3 / 4) / 1024));
+              resolve({ dataUrl, sizeKb: kb });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // Renderers
+      function renderPresets() {
+        $("preset-grid").innerHTML = PRESETS.map(p => `
+          <button type="button" class="preset ${state.preset === p.id ? "on" : ""}" data-id="${p.id}">
+            <b>${p.icon} ${p.name}</b>
+            <span>${p.sub}</span>
+          </button>
+        `).join("");
+        const cur = PRESETS.find(x => x.id === state.preset);
+        if (cur) $("preset-hint").textContent = "当前：" + cur.name;
+        $("preset-grid").querySelectorAll("button").forEach(b => b.onclick = () => {
+          const p = PRESETS.find(x => x.id === b.dataset.id); if (!p) return;
+          state.preset = p.id; state.topic = p.topic; state.focuses = [...p.focus];
+          state.outs = [...p.out]; state.prio = p.prio;
+          renderAll(); saveDraft(); toast("已套用场景：" + p.name);
+        });
+      }
+
+      function renderChipGroup(elId, items, selected, multi, onToggle) {
+        const box = $(elId);
+        box.innerHTML = items.map(v => {
+          const on = multi ? selected.includes(v) : selected === v;
+          return `<button type="button" class="chip ${on ? "on" : ""}" data-v="${esc(v)}">${esc(v)}</button>`;
+        }).join("");
+        box.querySelectorAll("button").forEach(b => b.onclick = () => { onToggle(b.dataset.v); saveDraft(); });
+      }
+
+      function renderChips() {
+        renderChipGroup("chips-topic", TOPICS, state.topic, false, v => { state.topic = v; renderChips(); });
+        renderChipGroup("chips-focus", FOCUSES, state.focuses, true, v => {
+          state.focuses = state.focuses.includes(v) ? state.focuses.filter(x => x !== v) : [...state.focuses, v];
+          renderChips();
+        });
+        renderChipGroup("chips-out", OUTS, state.outs, true, v => {
+          state.outs = state.outs.includes(v) ? state.outs.filter(x => x !== v) : [...state.outs, v];
+          renderChips();
+        });
+        renderChipGroup("chips-prio", PRIOS, state.prio, false, v => { state.prio = v; renderChips(); });
+        $("adv-summary").textContent = `${state.outs.length}项输出 · ${state.prio.slice(0, 2)}`;
+      }
+
+      function renderLinks() {
+        const wrap = $("links-wrap");
+        $("link-cnt").textContent = state.links.length;
+        if (!state.links.length) { wrap.classList.add("hidden"); return; }
+        wrap.classList.remove("hidden");
+        $("link-list").innerHTML = state.links.map((l, idx) => `
+          <div class="link-card" data-i="${idx}">
+            <div class="row">
+              <span class="tag">${l.source} #${idx + 1}</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-sm" data-act="toggle">${l.open ? "收起微调 ▴" : (l.focuses.length || l.note ? "✓ 已标关注点 ▾" : "+ 单独标关注点 ▾")}</button>
+                <button type="button" class="btn btn-sm btn-err" data-act="rm">✕</button>
+              </div>
+            </div>
+            <div class="link-url">${esc(l.url)}</div>
+            ${l.open ? `
+              <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:8px;">
+                <div class="muted">这条链接重点看什么（可多选）：</div>
+                <div class="chips">${LINK_FOCUSES.map(f => `<button type="button" class="chip ${l.focuses.includes(f) ? "on" : ""}" data-act="lf" data-v="${esc(f)}" style="min-height:28px;font-size:11.5px;">${esc(f)}</button>`).join("")}</div>
+                <input type="text" data-act="lnote" value="${esc(l.note)}" placeholder="针对这一条链接补充关注内容（如：只看第3节价格对比）…" style="padding:7px 9px;font-size:12.5px;" />
+              </div>
+            ` : (l.focuses.length || l.note ? `<div class="muted">聚焦：${esc([l.focuses.join(" + "), l.note].filter(Boolean).join(" | "))}</div>` : "")}
+          </div>
+        `).join("");
+
+        $("link-list").querySelectorAll(".link-card").forEach(card => {
+          const idx = Number(card.dataset.i);
+          card.querySelectorAll("button").forEach(b => b.onclick = () => {
+            const act = b.dataset.act;
+            if (act === "toggle") { state.links[idx].open = !state.links[idx].open; renderLinks(); }
+            else if (act === "rm") {
+              const target = state.links[idx].url;
+              state.links.splice(idx, 1);
+              state.raw = state.raw.split(target).join("").replace(/\n{3,}/g, "\n\n").trim();
+              $("raw-input").value = state.raw;
+              renderLinks();
+            } else if (act === "lf") {
+              const v = b.dataset.v, arr = state.links[idx].focuses;
+              state.links[idx].focuses = arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+              renderLinks();
+            }
+            saveDraft();
+          });
+          const inp = card.querySelector('input[data-act="lnote"]');
+          if (inp) inp.oninput = (e) => { state.links[idx].note = e.target.value; saveDraft(); };
+        });
+      }
+
+      function renderImages() {
+        const grid = $("img-grid");
+        const clr = $("btn-clear-imgs");
+        if (!state.images.length) {
+          grid.innerHTML = ""; clr.classList.add("hidden");
+          $("img-summary").textContent = "支持多图，自动按长边 1600px 清晰压缩";
+          return;
+        }
+        clr.classList.remove("hidden");
+        const totalKb = state.images.reduce((a, b) => a + (b.sizeKb || 0), 0);
+        $("img-summary").textContent = `已选 ${state.images.length} 张图 · 压缩后共 ${totalKb} KB`;
+        grid.innerHTML = state.images.map((im, idx) => `
+          <div class="img-card" data-i="${idx}">
+            <img class="img-thumb" src="${im.dataUrl}" alt="${esc(im.filename)}" />
+            <div class="row">
+              <span class="muted" style="word-break:break-all;">${esc(im.filename)} (${im.sizeKb} KB)</span>
+              <button type="button" class="btn btn-sm btn-err" data-act="rm">删</button>
+            </div>
+            <div class="chips">${IMG_INTENTS.map(it => `<button type="button" class="chip ${im.intent === it ? "on" : ""}" data-act="intent" data-v="${esc(it)}" style="min-height:26px;padding:2px 8px;font-size:11px;">${esc(it)}</button>`).join("")}</div>
+            <input type="text" data-act="inote" value="${esc(im.note)}" placeholder="可选：这张图里重点看哪一块？" style="padding:6px 8px;font-size:12px;" />
+          </div>
+        `).join("");
+
+        grid.querySelectorAll(".img-card").forEach(card => {
+          const idx = Number(card.dataset.i);
+          card.querySelectorAll("button").forEach(b => b.onclick = async () => {
+            if (b.dataset.act === "rm") {
+              const [removed] = state.images.splice(idx, 1);
+              if (removed) await idbDelImg(removed.id);
+              renderImages(); saveDraft();
+            } else if (b.dataset.act === "intent") {
+              state.images[idx].intent = b.dataset.v; renderImages(); saveDraft();
+            }
+          });
+          const inp = card.querySelector('input[data-act="inote"]');
+          if (inp) inp.oninput = (e) => { state.images[idx].note = e.target.value; saveDraft(); };
+        });
+      }
+
+      // Build unified payload for Shortcut / Obsidian / Export
+      function buildBatchPayload() {
+        const t = nowInfo();
+        const batchId = "in-" + t.stamp + "-" + Math.random().toString(16).slice(2, 6);
+        const nonUrlText = state.links.reduce((acc, l) => acc.split(l.url).join(""), state.raw).trim();
+        const isGroupLinks = state.links.length > 1;
+        const kindTag = state.links.length && state.images.length ? "链接+图片混合" :
+          (isGroupLinks ? `一组链接(${state.links.length}条)` :
+          (state.links.length === 1 ? "单链接" : (state.images.length ? `图片(${state.images.length}张)` : "文字灵感")));
+
+        const lines = [];
+        lines.push(`- [ ] #todo/inbox [batch-id:: ${batchId}] [kind:: ${kindTag}] [topic:: ${state.topic}] [prio:: ${state.prio}]${state.isPrivate ? " [private:: true]" : ""} ${t.human}`);
+        lines.push(`  > [!todo] @AGY ${kindTag} · ${state.topic}${state.prio.includes("🔥") ? " 🔥" : ""}`);
+        if (state.focuses.length) lines.push(`  > - **整组关注重点**：${state.focuses.join(" + ")}`);
+        if (state.outs.length) lines.push(`  > - **期望输出**：${state.outs.join(" + ")}`);
+        if (state.extraNote.trim()) lines.push(`  > - **补充说明**：${state.extraNote.trim()}`);
+        if (nonUrlText) lines.push(`  > - **粘贴文字**：${nonUrlText.replace(/\r?\n+/g, " / ")}`);
+        if (state.links.length) {
+          lines.push(`  > - **链接清单（${state.links.length} 条）**：`);
+          state.links.forEach((l, i) => {
+            const extra = [l.focuses.join(" + "), l.note.trim()].filter(Boolean).join("；");
+            lines.push(`  >   ${i + 1}. [${l.source}] ${l.url}${extra ? ` —— **单条聚焦**：${extra}` : ""}`);
+          });
+        }
+        const images = state.images.map((im, i) => {
+          const fname = `${batchId}-${i + 1}.jpg`;
+          lines.push(`  > - **配图 ${i + 1}**：![[附件/${fname}]]（意图：${im.intent}${im.note.trim() ? "；说明：" + im.note.trim() : ""}）`);
+          const b64 = (im.dataUrl || "").split(",")[1] || "";
+          return { filename: fname, mime: "image/jpeg", base64: b64, intent: im.intent, note: im.note.trim(), sizeKb: im.sizeKb };
+        });
+        return {
+          version: 1, batchId, createdAt: t.human, kind: kindTag, topic: state.topic,
+          linkCount: state.links.length, imageCount: images.length,
+          markdown: lines.join("\n"), images
+        };
+      }
+
+      function hasContent() {
+        return !!(state.raw.trim() || state.extraNote.trim() || state.links.length || state.images.length);
+      }
+
+      async function clearComposer() {
+        for (const im of state.images) await idbDelImg(im.id);
+        state.raw = ""; state.links = []; state.images = []; state.extraNote = "";
+        $("raw-input").value = ""; $("extra-note").value = "";
+        renderLinks(); renderImages(); saveDraft();
+      }
+
+      function recordHistory(payload, channel) {
+        const hist = loadJson(HIST_KEY, []);
+        hist.unshift({
+          batchId: payload.batchId, createdAt: payload.createdAt, kind: payload.kind,
+          topic: payload.topic, linkCount: payload.linkCount, imageCount: payload.imageCount,
+          channel, markdown: payload.markdown
+        });
+        saveJson(HIST_KEY, hist.slice(0, 20));
+        renderPanels();
+      }
+
+      async function sendViaShortcut(payload) {
+        const scPayload = JSON.stringify({
+          version: payload.version, batchId: payload.batchId, createdAt: payload.createdAt,
+          markdown: "\n" + payload.markdown + "\n",
+          images: payload.images.map(x => ({ filename: x.filename, base64: x.base64 }))
+        });
+        await copyText(scPayload);
+        const name = ($("sc-name").value || "AGY收件箱入库").trim();
+        recordHistory(payload, "iOS快捷指令");
+        toast(`✓ 已复制投喂包（${payload.linkCount}链 · ${payload.imageCount}图），正在拉起「${name}」…`);
+        window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=clipboard`;
+      }
+
+      function sendViaObsidianUri(md, filePath, label) {
+        const uri = `obsidian://new?vault=${encodeURIComponent(OBS_VAULT)}&file=${encodeURIComponent(filePath)}&append=true&content=${encodeURIComponent("\n" + md + "\n")}`;
+        if (uri.length > 6000) {
+          copyText(md);
+          window.location.href = `obsidian://open?vault=${encodeURIComponent(OBS_VAULT)}&file=${encodeURIComponent(filePath)}`;
+          toast("内容较长已复制并打开 Obsidian，请直接粘贴");
+          return;
+        }
+        toast(`✓ 正在写入 Obsidian ${label}…`);
+        window.location.href = uri;
+      }
+
+      function downloadPkg(payload) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const u = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = u; a.download = `${payload.batchId}.agy-inbox.json`; a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+        recordHistory(payload, "导出投喂包");
+        toast("✓ 已导出 .agy-inbox.json（放进 00-收件箱/附件/ 即可自动拆包）");
+      }
+
+      // Tabs & Panels (Outbox, Shelf @AGY, History)
+      function renderPanels() {
+        const outbox = loadJson(OUTBOX_KEY, []);
+        const shelf = loadJson(SHELF_KEY, []);
+        const hist = loadJson(HIST_KEY, []);
+        const shelfPending = shelf.filter(x => !x.synced).length;
+        $("cnt-outbox").textContent = outbox.length;
+        $("cnt-shelf").textContent = shelfPending;
+        $("cnt-hist").textContent = hist.length;
+
+        // Outbox
+        const ob = $("panel-outbox");
+        if (!outbox.length) {
+          ob.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">待发队列为空。离线或连续收集多波链接时可点上方「📥 先攒着待发」。</div>`;
+        } else {
+          ob.innerHTML = `
+            <div class="row">
+              <span class="muted">共暂存 ${outbox.length} 条待发任务</span>
+              <button class="btn btn-sm btn-p" id="btn-flush-outbox" type="button">🚀 全部合并发进 Obsidian</button>
+            </div>
+          ` + outbox.map((it, idx) => `
+            <div class="q-item">
+              <div class="row"><b>${esc(it.kind)} · ${esc(it.topic)}</b><span class="muted">${esc(it.createdAt)}</span></div>
+              <div class="muted" style="white-space:pre-wrap;max-height:90px;overflow:hidden;">${esc(it.markdown)}</div>
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-sm" data-o="send" data-i="${idx}" type="button">发送这条</button>
+                <button class="btn btn-sm btn-err" data-o="del" data-i="${idx}" type="button">删</button>
+              </div>
+            </div>
+          `).join("");
+          const flushBtn = $("btn-flush-outbox");
+          if (flushBtn) flushBtn.onclick = async () => {
+            const list = loadJson(OUTBOX_KEY, []); if (!list.length) return;
+            const mergedImgs = [];
+            for (const item of list) {
+              for (const im of (item.imgRefs || [])) {
+                const rec = await idbGetImg(im.id);
+                if (rec && rec.dataUrl) mergedImgs.push({ filename: im.filename, base64: rec.dataUrl.split(",")[1] || "" });
+              }
+            }
+            const t = nowInfo();
+            const merged = {
+              version: 1, batchId: "batch-" + t.stamp, createdAt: t.human,
+              kind: `合并批次(${list.length}条)`, topic: "多专题汇总",
+              linkCount: list.reduce((a, b) => a + (b.linkCount || 0), 0),
+              imageCount: mergedImgs.length,
+              markdown: list.map(x => x.markdown).join("\n\n"), images: mergedImgs
+            };
+            saveJson(OUTBOX_KEY, []);
+            for (const item of list) for (const im of (item.imgRefs || [])) await idbDelImg(im.id);
+            await sendViaShortcut(merged);
+          };
+          ob.querySelectorAll("button[data-o]").forEach(b => b.onclick = async () => {
+            const idx = Number(b.dataset.i), list = loadJson(OUTBOX_KEY, []);
+            const item = list[idx]; if (!item) return;
+            if (b.dataset.o === "del") {
+              for (const im of (item.imgRefs || [])) await idbDelImg(im.id);
+              list.splice(idx, 1); saveJson(OUTBOX_KEY, list); renderPanels();
+            } else {
+              const imgs = [];
+              for (const im of (item.imgRefs || [])) {
+                const rec = await idbGetImg(im.id);
+                if (rec && rec.dataUrl) imgs.push({ filename: im.filename, base64: rec.dataUrl.split(",")[1] || "" });
+              }
+              list.splice(idx, 1); saveJson(OUTBOX_KEY, list);
+              await sendViaShortcut({ ...item, version: 1, images: imgs });
+            }
+          });
+        }
+
+        // Bookshelf @AGY
+        const sb = $("panel-shelf");
+        if (!shelf.length) {
+          sb.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">书架子页暂未记下 @AGY 问题。看学习网页时点左下角「📝 记@AGY」会自动同步显示在这里。</div>`;
+        } else {
+          sb.innerHTML = `
+            <div class="row">
+              <span class="muted">来自书架阅读页的追问（待同步 ${shelfPending} 条）</span>
+              <button class="btn btn-sm btn-pu" id="btn-sync-shelf" type="button">🟣 一键同步进 Obsidian 追问队列</button>
+            </div>
+          ` + shelf.map(q => `
+            <div class="q-item">
+              <div class="row"><b>${esc(q.module)}${q.ctx ? " · " + esc(q.ctx) : ""} ${q.urgent ? "🔥" : ""}</b><span class="muted">${q.synced ? "✓ 已同步" : "● 待同步"} · ${esc(q.time)}</span></div>
+              <div style="white-space:pre-wrap;">${esc(q.text)}</div>
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-sm" data-s="toggle" data-id="${esc(q.id)}" type="button">${q.synced ? "标待同步" : "标已同步"}</button>
+                <button class="btn btn-sm btn-err" data-s="del" data-id="${esc(q.id)}" type="button">删</button>
+              </div>
+            </div>
+          `).join("");
+          const syncBtn = $("btn-sync-shelf");
+          if (syncBtn) syncBtn.onclick = () => {
+            const list = loadJson(SHELF_KEY, []);
+            const use = list.filter(x => !x.synced);
+            const target = use.length ? use : list;
+            if (!target.length) return;
+            const md = target.map(q => {
+              const urg = q.urgent ? "🔥 [急问] " : "";
+              const ctxPart = q.ctx ? ` · ${q.ctx}` : "";
+              const body = String(q.text || "").split(/\r?\n/).map(ln => ln ? `  > ${ln}` : "  >").join("\n");
+              return `- [ ] #todo/agy [src:: iPad书架] [q-id:: ${q.id}] [module:: ${q.module || "通用"}] ${q.time || ""}\n  > [!todo] @AGY ${urg}${q.module || "通用"}${ctxPart}\n${body}`;
+            }).join("\n\n");
+            const ids = new Set(target.map(x => String(x.id)));
+            saveJson(SHELF_KEY, list.map(x => ids.has(String(x.id)) ? { ...x, synced: true } : x));
+            renderPanels();
+            sendViaObsidianUri(md, OBS_QUEUE, "02-待AGY解答队列");
+          };
+          sb.querySelectorAll("button[data-s]").forEach(b => b.onclick = () => {
+            let list = loadJson(SHELF_KEY, []); const id = b.dataset.id;
+            if (b.dataset.s === "del") list = list.filter(x => String(x.id) !== id);
+            if (b.dataset.s === "toggle") list = list.map(x => String(x.id) === id ? { ...x, synced: !x.synced } : x);
+            saveJson(SHELF_KEY, list); renderPanels();
+          });
+        }
+
+        // History
+        const hb = $("panel-history");
+        if (!hist.length) {
+          hb.innerHTML = `<div class="muted" style="text-align:center;padding:12px;">还没有发信记录，发出后最近 20 条会保留在这里防丢。</div>`;
+        } else {
+          hb.innerHTML = hist.map((h, idx) => `
+            <div class="q-item">
+              <div class="row"><b>${esc(h.kind)} · ${esc(h.topic)}</b><span class="tag">${esc(h.channel)} · ${esc(h.createdAt)}</span></div>
+              <div class="muted" style="white-space:pre-wrap;max-height:80px;overflow:hidden;">${esc(h.markdown)}</div>
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-sm" data-h="copy" data-i="${idx}" type="button">📋 复制任务单</button>
+                <button class="btn btn-sm btn-pu" data-h="resend" data-i="${idx}" type="button">↻ 重发文字到 Obsidian</button>
+              </div>
+            </div>
+          `).join("");
+          hb.querySelectorAll("button[data-h]").forEach(b => b.onclick = () => {
+            const h = loadJson(HIST_KEY, [])[Number(b.dataset.i)]; if (!h) return;
+            if (b.dataset.h === "copy") copyText(h.markdown).then(() => toast("✓ 已复制历史任务单"));
+            else sendViaObsidianUri(h.markdown, OBS_INPUT, "01-待整理输入池");
+          });
+        }
+      }
+
+      // Wire events
+      $("raw-input").addEventListener("input", (e) => { state.raw = e.target.value; syncLinksFromRaw(); saveDraft(); });
+      $("extra-note").addEventListener("input", (e) => { state.extraNote = e.target.value; saveDraft(); });
+      $("chk-private").addEventListener("change", (e) => { state.isPrivate = e.target.checked; saveDraft(); });
+      $("sc-name").addEventListener("input", (e) => { state.scName = e.target.value; saveDraft(); });
+
+      $("btn-paste").onclick = async () => {
+        try {
+          const s = await navigator.clipboard.readText();
+          if (!s) { toast("剪贴板里没有文字"); return; }
+          state.raw = (state.raw ? state.raw + "\n" : "") + s.trim();
+          $("raw-input").value = state.raw;
+          syncLinksFromRaw(); saveDraft();
+          toast("✓ 已读入剪贴板" + (state.links.length ? `（识别到 ${state.links.length} 条链接）` : ""));
+        } catch (e) { toast("浏览器未授权直接读剪贴板，请长按文本框点粘贴"); }
+      };
+      $("btn-clear-input").onclick = () => { state.raw = ""; state.links = []; $("raw-input").value = ""; renderLinks(); saveDraft(); };
+
+      $("img-picker").onchange = async (e) => {
+        const files = Array.from(e.target.files || []); if (!files.length) return;
+        toast(`正在清晰压缩 ${files.length} 张图片…`);
+        for (const f of files) {
+          try {
+            const res = await compressFile(f);
+            const id = "img-" + Date.now() + "-" + Math.random().toString(16).slice(2, 6);
+            const item = { id, filename: f.name || (id + ".jpg"), sizeKb: res.sizeKb, intent: IMG_INTENTS[0], note: "", dataUrl: res.dataUrl };
+            await idbPutImg({ id, dataUrl: res.dataUrl });
+            state.images.push(item);
+          } catch (err) { toast("有图片读取失败：" + err.message); }
+        }
+        e.target.value = "";
+        renderImages(); saveDraft(); toast(`✓ 已添加 ${files.length} 张压缩图`);
+      };
+      $("btn-clear-imgs").onclick = async () => {
+        for (const im of state.images) await idbDelImg(im.id);
+        state.images = []; renderImages(); saveDraft();
+      };
+
+      $("btn-send-now").onclick = async () => {
+        if (!hasContent()) { toast("请先粘贴链接/文字或上传一张图片"); return; }
+        const payload = buildBatchPayload();
+        await clearComposer();
+        await sendViaShortcut(payload);
+      };
+      $("btn-queue-add").onclick = async () => {
+        if (!hasContent()) { toast("请先填入内容或图片再暂存"); return; }
+        const payload = buildBatchPayload();
+        const imgRefs = [];
+        for (let i = 0; i < state.images.length; i++) {
+          const src = state.images[i], qImgId = "q-" + src.id;
+          await idbPutImg({ id: qImgId, dataUrl: src.dataUrl });
+          imgRefs.push({ id: qImgId, filename: payload.images[i].filename });
+        }
+        const outbox = loadJson(OUTBOX_KEY, []);
+        outbox.unshift({
+          batchId: payload.batchId, createdAt: payload.createdAt, kind: payload.kind, topic: payload.topic,
+          linkCount: payload.linkCount, imageCount: payload.imageCount, markdown: payload.markdown, imgRefs
+        });
+        saveJson(OUTBOX_KEY, outbox);
+        await clearComposer();
+        renderPanels();
+        toast("✓ 已存入待发队列，攒够多条可一键合并发走");
+      };
+      $("btn-obs-direct").onclick = async () => {
+        if (!hasContent()) { toast("请先填入内容"); return; }
+        if (state.images.length) { toast("当前带有手机图片，请点主按钮走快捷指令或点「导出投喂包」"); return; }
+        const payload = buildBatchPayload();
+        recordHistory(payload, "Obsidian直写");
+        await clearComposer();
+        sendViaObsidianUri(payload.markdown, OBS_INPUT, "01-待整理输入池");
+      };
+      $("btn-export-pkg").onclick = async () => {
+        if (!hasContent()) { toast("请先填入内容或图片"); return; }
+        const payload = buildBatchPayload();
+        downloadPkg(payload);
+      };
+      $("btn-copy-md").onclick = () => {
+        if (!hasContent()) { toast("请先填入内容"); return; }
+        const payload = buildBatchPayload();
+        copyText(payload.markdown).then(() => toast("✓ 已复制完整结构化任务单"));
+      };
+
+      // Tabs
+      document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+        state.activeTab = t.dataset.tab;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+        ["outbox", "shelf", "history"].forEach(k => $("panel-" + k).classList.toggle("hidden", k !== state.activeTab));
+      });
+
+      // Shortcut Guide Modal
+      $("btn-sc-help").onclick = () => $("sc-modal").classList.remove("hidden");
+      $("sc-modal").onclick = () => $("sc-modal").classList.add("hidden");
+      $("btn-copy-sc-guide").onclick = () => {
+        copyText($("sc-modal").querySelector(".code").textContent).then(() => toast("✓ 已复制 8 步配置指引"));
+      };
+      $("btn-test-sc").onclick = async () => {
+        const testPayload = {
+          version: 1, batchId: "test-" + nowInfo().stamp, createdAt: nowInfo().human,
+          markdown: `\n- [ ] #todo/inbox [batch-id:: test] [kind:: 联调测试] 快捷指令「${($("sc-name").value || "AGY收件箱入库").trim()}」连通成功\n`,
+          images: []
+        };
+        await copyText(JSON.stringify(testPayload));
+        const name = ($("sc-name").value || "AGY收件箱入库").trim();
+        toast("已复制测试包，正在唤起快捷指令…");
+        window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=clipboard`;
+      };
+
+      function renderAll() { renderPresets(); renderChips(); renderLinks(); renderImages(); renderPanels(); }
+      loadDraft().then(() => { syncLinksFromRaw(); renderAll(); });
+    })();
+  </script>
+
+<!-- AGY Bookshelf Floating Bar (for iOS Standalone Web App) -->
+<div id="agy-shelf-back" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:6px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;">
+  <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+
+</div>
+
+</body>
+</html>
