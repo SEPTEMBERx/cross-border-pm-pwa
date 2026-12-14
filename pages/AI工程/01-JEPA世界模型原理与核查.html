@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem("cb_pm_theme_v1");
+      if (s === "dark" || s === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+        document.documentElement.setAttribute("data-theme", s);
+      }
+    } catch (e) {}
+  </script>
+  <title>JEPA 世界模型原理、V-JEPA 2 图解与开源核查</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fc, #0b1120);
+      --surface: light-dark(#ffffff, #111827);
+      --surface-2: light-dark(#f1f5f9, #182234);
+      --border: light-dark(#dbe3ef, #26344a);
+      --text: light-dark(#0f172a, #f1f5f9);
+      --muted: light-dark(#475569, #94a3b8);
+      --accent: light-dark(#2563eb, #60a5fa);
+      --accent-soft: light-dark(#eff6ff, #172554);
+      --ok: light-dark(#15803d, #4ade80);
+      --ok-soft: light-dark(#dcfce7, #052e16);
+      --warn: light-dark(#b45309, #fbbf24);
+      --warn-soft: light-dark(#fef3c7, #451a03);
+      --danger: light-dark(#dc2626, #f87171);
+      --purple: light-dark(#6d28d9, #a78bfa);
+      --radius: 14px;
+      --shadow: light-dark(0 4px 20px rgba(15, 23, 42, 0.06), 0 6px 24px rgba(0, 0, 0, 0.35));
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+    @supports not (color: light-dark(#fff, #000)) {
+      :root { --bg:#f6f8fc;--surface:#fff;--surface-2:#f1f5f9;--border:#dbe3ef;--text:#0f172a;--muted:#475569;--accent:#2563eb;--accent-soft:#eff6ff;--ok:#15803d;--ok-soft:#dcfce7;--warn:#b45309;--warn-soft:#fef3c7;--danger:#dc2626;--purple:#6d28d9;--shadow:0 4px 20px rgba(15,23,42,.06); }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b1120;--surface:#111827;--surface-2:#182234;--border:#26344a;--text:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--accent-soft:#172554;--ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#451a03;--danger:#f87171;--purple:#a78bfa;--shadow:0 6px 24px rgba(0,0,0,.35); } }
+      :root[data-theme="dark"] { --bg:#0b1120;--surface:#111827;--surface-2:#182234;--border:#26344a;--text:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--accent-soft:#172554;--ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#451a03;--danger:#f87171;--purple:#a78bfa;--shadow:0 6px 24px rgba(0,0,0,.35); }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      line-height: 1.6;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .hero, .panel-inner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .hero { margin-bottom: 14px; }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .eyebrow {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      color: var(--warn); background: var(--warn-soft);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(20px, 3vw, 27px); line-height: 1.25; }
+    h2 { margin: 0 0 10px; font-size: 17px; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; max-width: 78ch; }
+    .alert-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      border-left: 4px solid var(--warn); background: var(--warn-soft);
+      font-size: 13.5px;
+    }
+    button {
+      font: inherit; cursor: pointer; min-height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 6px 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tablist {
+      display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: inline proximity;
+      scrollbar-width: none; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tablist [role="tab"] {
+      flex: none; scroll-snap-align: start; position: relative; background: transparent; border: 0;
+      padding: 10px 14px; min-height: 42px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap;
+    }
+    .tablist [role="tab"][aria-selected="true"] { color: var(--accent); }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 8px 0; border-block-end: 3px solid var(--accent);
+    }
+    .svg-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; overflow-x: auto;
+    }
+    .arch-svg { width: 100%; min-width: 680px; height: auto; display: block; }
+    .node { cursor: pointer; }
+    .node[data-active="true"] rect, .node[data-active="true"] circle { stroke-width: 3; }
+    .detail-card {
+      margin-top: 12px; padding: 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--accent-soft); font-size: 14px;
+    }
+    .table-wrapper { overflow: auto; container-type: inline-size; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+    caption { text-align: left; padding: 10px 12px; font-weight: 600; font-size: 13px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    thead th { position: sticky; inset-block-start: 0; background: var(--surface-2); padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    tbody th, tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    tbody th { font-weight: 600; background: var(--surface); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    @container (width < 560px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr { border-bottom: 2px solid var(--border); padding: 6px 0; }
+      tbody th { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+      tbody td { border-bottom: 0; padding: 6px 12px; }
+      tbody td::before { content: attr(data-label) "："; font-weight: 600; color: var(--muted); }
+    }
+    .check-list { display: grid; gap: 10px; margin-top: 12px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+      border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .check-item.done { opacity: 0.72; text-decoration: line-through; }
+    .fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+    .fact-card { padding: 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; }
+    .q-fab {
+      position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40; background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+      padding: 10px 16px; min-height: 44px; font-weight: 700; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    }
+    dialog.q-dialog {
+      border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+      width: min(500px, calc(100vw - 32px)); padding: 18px; box-shadow: var(--shadow);
+    }
+    dialog.q-dialog::backdrop { background: rgba(2, 6, 23, 0.55); }
+    .q-dialog textarea {
+      width: 100%; min-height: 88px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); padding: 10px; font: inherit; margin: 8px 0 10px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); background: var(--text); color: var(--bg);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">AI 工程与批判性思维 · 世界模型专题 · 待实证跟踪</span>
+          <h1>JEPA 联合嵌入预测架构与世界模型五大颠覆</h1>
+          <p class="lead">由杨立昆（Yann LeCun）2022 年提出：跳过像素/Token 逐点重建，在抽象表征空间直接预测物理规律与因果动态。本页整合 V-JEPA 2 / V-JEPA 2-AC 图解与开源前批判性证伪清单。</p>
+        </div>
+        <button type="button" id="btn-theme">🌓 主题</button>
+      </div>
+      <div class="alert-box">
+        <strong>批判性核查红线（截至 2026-12-14）：</strong>引述原帖作者 Junhan Sun / 孙俊涵（浙大博士生，曾发表 SADL / INTACT-JEPA）发帖宣称“已彻底解决 JEPA 并即将开源”（540 万浏览），但<strong>正式论文、实验基准与代码仓库均尚未释出</strong>。切勿将单条预告等同于已验证突破。
+      </div>
+    </header>
+
+    <div class="tablist" role="tablist" aria-label="JEPA 模块切换">
+      <button type="button" role="tab" id="t1" aria-selected="true" tabindex="0">1. V-JEPA 2 交互架构图</button>
+      <button type="button" role="tab" id="t2" aria-selected="false" tabindex="-1">2. 五大潜在范式跃迁</button>
+      <button type="button" role="tab" id="t3" aria-selected="false" tabindex="-1">3. 事实边界与证伪清单</button>
+    </div>
+
+    <section role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">
+      <div class="panel-inner">
+        <h2>V-JEPA 2 vs V-JEPA 2-AC 对比（点击模块看机制）</h2>
+        <div class="svg-box">
+          <svg class="arch-svg" viewBox="0 0 860 320" role="img" aria-label="V-JEPA 2 与 V-JEPA 2-AC 双面板架构对比">
+            <rect x="10" y="10" width="408" height="300" rx="14" fill="var(--surface)" stroke="var(--border)" />
+            <text x="214" y="34" text-anchor="middle" fill="var(--accent)" font-size="14" font-weight="700">V-JEPA 2（自监督掩码视频表征学习）</text>
+
+            <rect x="442" y="10" width="408" height="300" rx="14" fill="var(--surface)" stroke="var(--border)" />
+            <text x="646" y="34" text-anchor="middle" fill="var(--purple)" font-size="14" font-weight="700">V-JEPA 2-AC（动作条件化未来帧预测）</text>
+
+            <!-- Left Panel -->
+            <g class="node" data-k="mask" data-active="true" tabindex="0" role="button">
+              <circle cx="195" cy="212" r="22" fill="var(--warn-soft)" stroke="var(--danger)" stroke-width="2" />
+              <text x="195" y="216" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="700">z</text>
+              <text x="195" y="248" text-anchor="middle" fill="var(--danger)" font-size="11">Mask tokens</text>
+            </g>
+            <g class="node" data-k="enc" tabindex="0" role="button">
+              <rect x="34" y="156" width="110" height="44" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+              <text x="89" y="182" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">encoder</text>
+            </g>
+            <g class="node" data-k="ema" tabindex="0" role="button">
+              <rect x="276" y="156" width="118" height="44" rx="10" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 3" />
+              <text x="335" y="182" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">ema encoder</text>
+            </g>
+            <g class="node" data-k="pred" tabindex="0" role="button">
+              <rect x="136" y="76" width="112" height="42" rx="10" fill="var(--accent-soft)" stroke="var(--purple)" stroke-width="2" />
+              <text x="192" y="101" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">predictor</text>
+            </g>
+            <g class="node" data-k="l1" tabindex="0" role="button">
+              <rect x="298" y="76" width="76" height="42" rx="10" fill="var(--warn-soft)" stroke="var(--danger)" stroke-width="2" />
+              <text x="336" y="101" text-anchor="middle" fill="var(--danger)" font-size="13" font-weight="700">L1 损失</text>
+            </g>
+            <text x="89" y="286" text-anchor="middle" fill="var(--muted)" font-size="11.5">Masked frames t0..t3</text>
+            <text x="335" y="286" text-anchor="middle" fill="var(--muted)" font-size="11.5">Unmasked frames t0..t3</text>
+            <line x1="89" y1="268" x2="89" y2="202" stroke="var(--muted)" stroke-width="1.8" />
+            <line x1="335" y1="268" x2="335" y2="202" stroke="var(--muted)" stroke-width="1.8" />
+            <line x1="144" y1="178" x2="274" y2="178" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" />
+            <text x="210" y="172" text-anchor="middle" fill="var(--muted)" font-size="11">EMA 动量更新</text>
+            <line x1="89" y1="156" x2="152" y2="118" stroke="var(--accent)" stroke-width="1.8" />
+            <line x1="195" y1="190" x2="195" y2="118" stroke="var(--danger)" stroke-width="1.8" />
+            <line x1="248" y1="97" x2="296" y2="97" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+            <line x1="335" y1="156" x2="335" y2="118" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+            <text x="372" y="140" text-anchor="middle" fill="var(--danger)" font-size="11" font-weight="700">// stop-grad</text>
+
+            <!-- Right Panel -->
+            <g class="node" data-k="action" tabindex="0" role="button">
+              <circle cx="628" cy="212" r="22" fill="var(--warn-soft)" stroke="var(--danger)" stroke-width="2" />
+              <text x="628" y="216" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="700">z</text>
+              <text x="628" y="248" text-anchor="middle" fill="var(--danger)" font-size="11">Robot actions &amp; poses</text>
+            </g>
+            <g class="node" data-k="frozen" tabindex="0" role="button">
+              <rect x="464" y="156" width="120" height="44" rx="10" fill="var(--surface-2)" stroke="var(--purple)" stroke-width="2" />
+              <text x="524" y="182" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">frozen encoder</text>
+              <rect x="706" y="156" width="120" height="44" rx="10" fill="var(--surface-2)" stroke="var(--purple)" stroke-width="2" />
+              <text x="766" y="182" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">frozen encoder</text>
+            </g>
+            <g class="node" data-k="pred" tabindex="0" role="button">
+              <rect x="572" y="76" width="112" height="42" rx="10" fill="var(--accent-soft)" stroke="var(--purple)" stroke-width="2" />
+              <text x="628" y="101" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">predictor</text>
+            </g>
+            <g class="node" data-k="l1" tabindex="0" role="button">
+              <rect x="728" y="76" width="76" height="42" rx="10" fill="var(--warn-soft)" stroke="var(--danger)" stroke-width="2" />
+              <text x="766" y="101" text-anchor="middle" fill="var(--danger)" font-size="13" font-weight="700">L1 损失</text>
+            </g>
+            <text x="524" y="286" text-anchor="middle" fill="var(--muted)" font-size="11.5">Previous frames t0..t3</text>
+            <text x="766" y="286" text-anchor="middle" fill="var(--muted)" font-size="11.5">Future frame t4</text>
+            <line x1="524" y1="268" x2="524" y2="202" stroke="var(--muted)" stroke-width="1.8" />
+            <line x1="766" y1="268" x2="766" y2="202" stroke="var(--muted)" stroke-width="1.8" />
+            <line x1="524" y1="156" x2="588" y2="118" stroke="var(--purple)" stroke-width="1.8" />
+            <line x1="628" y1="190" x2="628" y2="118" stroke="var(--danger)" stroke-width="1.8" />
+            <line x1="684" y1="97" x2="726" y2="97" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+            <line x1="766" y1="156" x2="766" y2="118" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+          </svg>
+        </div>
+        <div id="arch-detail" class="detail-card" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="p2" aria-labelledby="t2" hidden="until-found">
+      <div class="panel-inner">
+        <h2>若 JEPA 被攻克：五大潜在范式跃迁（对比纯自回归 LLM）</h2>
+        <div tabindex="0" role="region" aria-labelledby="jepa-cap" class="table-wrapper">
+          <table>
+            <caption id="jepa-cap">来源：@rwayne 原帖要点结构化整理</caption>
+            <thead>
+              <tr><th>跃迁维度</th><th>JEPA 世界模型路径</th><th>相比纯自回归 LLM 的差异</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1. 打破文本“数据墙”</th><td data-label="JEPA 路径">无监督消化海量视频、音频与传感器数据</td><td data-label="对比差异">不再受制于人类互联网存量文本上限</td></tr>
+              <tr><th>2. 低算力“大脑模拟”</th><td data-label="JEPA 路径">高压缩表征空间内毫秒级推演上百条路径</td><td data-label="对比差异">省去逐像素生成光影噪点的巨大算力浪费</td></tr>
+              <tr><th>3. 分层级长程规划</th><td data-label="JEPA 路径">顶层抽象规划（跨城）+ 底层毫秒控制（抬脚避障）</td><td data-label="对比差异">克服纯自回归单尺度生成在长程任务中的失控</td></tr>
+              <tr><th>4. 具身智能泛化</th><td data-label="JEPA 路径">内置物理常识，凭观察理解材质、重心与交互</td><td data-label="对比差异">减少对高成本特定场景遥操作数据的依赖</td></tr>
+              <tr><th>5. 抑制误差累积</th><td data-label="JEPA 路径">结合能量模型与规划搜索，行动前按目标函数校准</td><td data-label="对比差异">从“模仿说话”转向“建模客观现实”</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="p3" aria-labelledby="t3" hidden="until-found">
+      <div class="panel-inner">
+        <h2>事实边界区分与开源后 4 项证伪核验清单</h2>
+        <div class="fact-grid">
+          <div class="fact-card">
+            <strong style="color:var(--ok);">✅ 已核实事实</strong>
+            <p style="margin:6px 0 0;">1. JEPA / V-JEPA 2 / V-JEPA 2-AC 为 Meta 公开学术路线；<br/>2. @DavidSunok47（孙俊涵）为浙大博士生，此前研究过表征坍缩（SADL）与 INTACT-JEPA。</p>
+          </div>
+          <div class="fact-card">
+            <strong style="color:var(--warn);">⚠️ 尚未证伪/证实部分</strong>
+            <p style="margin:6px 0 0;">截至 2026-12-14，尚未发布论文、消融实验、第三方复现或开源代码。“彻底解决 JEPA”目前属于个人强宣称预告。</p>
+          </div>
+        </div>
+        <div class="check-list" id="check-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="q-fab" id="btn-open-q">+ 记个问题</button>
+  <dialog class="q-dialog" id="q-dialog" aria-labelledby="q-title">
+    <h2 id="q-title" style="margin:0 0 4px;">记一条离线追问（自动汇总书架问题本）</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0;">写入 `cb_pm_questions_v1`，回主页联网可同步至 Obsidian `@AGY`。</p>
+    <textarea id="q-text" placeholder="例如：等开源后让 AGY 核查其抗表征坍缩公式和显存开销…"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="q-urgent" /> 标记高优</label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btn-cancel-q">取消</button>
+        <button type="button" class="btn-primary" id="btn-save-q">保存</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const THEME_KEY = "cb_pm_theme_v1", Q_KEY = "cb_pm_questions_v1", CHK_KEY = "jepa_verify_v1";
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const sys = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      const toast = (m) => { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove("show"), 1800); };
+
+      let stored = null; try { stored = localStorage.getItem(THEME_KEY); } catch (e) {}
+      const applyTheme = (v) => {
+        if (v === "dark" || v === "light") { meta.content = v; document.documentElement.setAttribute("data-theme", v); }
+        else { meta.content = "light dark"; document.documentElement.removeAttribute("data-theme"); }
+        document.getElementById("btn-theme").textContent = (v || sys()) === "dark" ? "☀️ 切浅色" : "🌙 切深色";
+      };
+      applyTheme(stored);
+      document.getElementById("btn-theme").onclick = () => {
+        const target = (stored || sys()) === "dark" ? "light" : "dark";
+        stored = target === sys() ? null : target;
+        try { stored ? localStorage.setItem(THEME_KEY, stored) : localStorage.removeItem(THEME_KEY); } catch (e) {}
+        applyTheme(stored);
+      };
+      addEventListener("storage", (e) => { if (e.key === THEME_KEY) { stored = e.newValue; applyTheme(stored); } });
+
+      const tabs = [...document.querySelectorAll('[role="tab"]')], panels = [...document.querySelectorAll('[role="tabpanel"]')];
+      const sel = (t, f) => {
+        tabs.forEach((x, i) => {
+          const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
+          if (on) { panels[i].hidden = false; panels[i].tabIndex = 0; }
+          else { panels[i].setAttribute("hidden", "until-found"); panels[i].removeAttribute("tabindex"); }
+        });
+        t.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (f) t.focus();
+      };
+      tabs.forEach((t, i) => {
+        t.onclick = () => sel(t);
+        t.onkeydown = (e) => {
+          const n = e.key === "ArrowRight" ? tabs[(i+1)%tabs.length] : e.key === "ArrowLeft" ? tabs[(i-1+tabs.length)%tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length-1] : null;
+          if (n) { e.preventDefault(); sel(n, true); }
+        };
+      });
+      panels.forEach((p, i) => p.addEventListener("beforematch", () => sel(tabs[i])));
+
+      const INFO = {
+        mask: "<strong>z：Mask tokens（掩码标记）</strong> — 指示视频帧中被遮挡的时空区域，同时告知 Predictor 需要预测哪一片抽象表征。",
+        enc: "<strong>encoder（上下文编码器）</strong> — 仅对可见的 Masked 视频帧提取语义特征，经梯度反传更新。",
+        ema: "<strong>ema encoder + // stop-grad</strong> — 权重由 encoder 指数移动平均（EMA）缓慢更新且截断梯度，这是传统 JEPA 防止“表征坍缩（所有输入输出相同常数）”的关键防线。",
+        pred: "<strong>predictor（表征预测器）</strong> — 在高维表征空间接收上下文与条件 z（掩码位置或机器人动作），直接推演目标状态特征，完全不还原像素。",
+        l1: "<strong>L1 损失（表征空间对齐）</strong> — 衡量预测表征与目标表征的距离，摒弃不可预测的树叶晃动与噪点。",
+        action: "<strong>z：Robot actions &amp; poses</strong> — 在 V-JEPA 2-AC 中输入机器人动作与位姿指令，使世界模型具备“如果我执行动作 z，下一刻世界会变成什么样”的反事实推演能力。",
+        frozen: "<strong>frozen encoder（冻结编码器）</strong> — 复用 V-JEPA 2 预训练好的视觉表征底座，仅训练动作条件预测器，大幅降低具身策略适配成本。"
+      };
+      const nodes = [...document.querySelectorAll(".node")];
+      const showNode = (k) => {
+        nodes.forEach((n) => n.setAttribute("data-active", String(n.dataset.k === k)));
+        document.getElementById("arch-detail").innerHTML = INFO[k];
+      };
+      nodes.forEach((n) => {
+        n.onclick = () => showNode(n.dataset.k);
+        n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showNode(n.dataset.k); } };
+      });
+      showNode("mask");
+
+      const CHKS = [
+        "1. 抗表征坍缩（Collapse）证明：是否无需脆弱 EMA 超参即可在大规模跨模态数据上稳定收敛？",
+        "2. 长程多步 Rollout 漂移：连续预测 10–100 步后，表征空间规划是否仍保持物理一致？",
+        "3. 跨模态 Scaling Law：视频、音频、文本、动作共用同一表征空间时，是否随算力/数据单调提升？",
+        "4. 独立第三方复现：能否在标准公开基准与真机任务上复现，而非仅靠精剪 Demo 视频？"
+      ];
+      let dm = {}; try { dm = JSON.parse(localStorage.getItem(CHK_KEY) || "{}"); } catch (e) {}
+      const cl = document.getElementById("check-list");
+      const render = () => {
+        cl.innerHTML = CHKS.map((t, i) => `<label class="check-item ${dm[i]?"done":""}"><input type="checkbox" data-i="${i}" ${dm[i]?"checked":""}/><span>${t}</span></label>`).join("");
+      };
+      cl.onchange = (e) => { if (!e.target.matches("input[data-i]")) return; dm[e.target.dataset.i] = e.target.checked; try { localStorage.setItem(CHK_KEY, JSON.stringify(dm)); } catch (err) {} render(); };
+      render();
+
+      const dlg = document.getElementById("q-dialog"), qt = document.getElementById("q-text"), qu = document.getElementById("q-urgent");
+      document.getElementById("btn-open-q").onclick = () => { qt.value = ""; qu.checked = false; dlg.showModal(); qt.focus(); };
+      document.getElementById("btn-cancel-q").onclick = () => dlg.close();
+      dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+      document.getElementById("btn-save-q").onclick = () => {
+        const text = qt.value.trim(); if (!text) { toast("请输入问题"); return; }
+        let list = []; try { list = JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) {}
+        const cur = document.querySelector('[role="tab"][aria-selected="true"]');
+        list.unshift({ id: "q-"+Date.now()+"-"+Math.random().toString(36).slice(2,6), module: "JEPA 世界模型", ctx: cur ? cur.textContent.trim() : "核查", text, urgent: qu.checked, time: new Date().toLocaleString("zh-CN"), synced: false });
+        try { localStorage.setItem(Q_KEY, JSON.stringify(list)); dlg.close(); toast("已存入离线问题本（共 "+list.length+" 条）"); } catch (e) { toast("保存失败"); }
+      };
+    })();
+  </script>
+
+<!-- AGY Bookshelf Floating Bar (for iOS Standalone Web App) -->
+<div id="agy-shelf-back" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:6px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;">
+  <a href="../../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+  <button id="agy-mini-btn" type="button" style="display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:999px;background:rgba(37,99,235,0.92);color:#ffffff;border:1px solid rgba(147,197,253,0.45);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.32);">📝 记@AGY<span id="agy-mini-cnt" style="font-size:11px;opacity:.9;"></span></button>
+  <div id="agy-mini-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.58);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;">
+        <span>📝 点选生成 @AGY（同步至书架与 Obsidian）</span>
+        <button id="agy-mini-close" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">来源：JEPA 世界模型原理、V-JEPA 2 图解与开源核查</div>
+      <div style="font-size:11px;color:#94a3b8;">1. 点选意图（免打字）：</div>
+      <div id="agy-mini-kinds" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="font-size:11px;color:#94a3b8;">2. 希望 AGY 输出（可多选）：</div>
+      <div id="agy-mini-acts" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:#94a3b8;">3. 补充说明或链接（可选）：</span>
+        <button id="agy-mini-paste" type="button" style="background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">📋 读剪贴板</button>
+      </div>
+      <textarea id="agy-mini-text" rows="3" placeholder="可选：也可不打字，直接点上方标签后按「存入」…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#fbbf24;display:inline-flex;align-items:center;gap:4px;"><input id="agy-mini-urgent" type="checkbox" /> 急问/待决策</label>
+        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">✓ 点选存入问题本</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (()=>{
+    const K="cb_pm_questions_v1", mod="JEPA 世界模型原理、V-JEPA 2 图解与开源核查";
+    const KINDS=["❓ 没看懂/追问","⚖️ 做决策对比","🔗 关联延伸","✅ 转执行清单","⚠️ 发现疑点"];
+    const ACTS=["画流程图/架构图","列对比矩阵","给D1/D2建议","补真实案例","转成SOP检查表"];
+    let curKind=KINDS[0], curActs=new Set(["给D1/D2建议"]);
+    const cntEl=document.getElementById("agy-mini-cnt"), modal=document.getElementById("agy-mini-modal");
+    const txt=document.getElementById("agy-mini-text"), urg=document.getElementById("agy-mini-urgent");
+    function mkChips(boxId, list, isMulti){
+      const box=document.getElementById(boxId);
+      const draw=()=>{
+        box.innerHTML="";
+        list.forEach(lbl=>{
+          const b=document.createElement("button"); b.type="button"; b.textContent=lbl;
+          const on=isMulti?curActs.has(lbl):curKind===lbl;
+          b.style.cssText=`padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on?"#3b82f6":"#334155"};background:${on?"#2563eb":"#1e293b"};color:${on?"#fff":"#cbd5e1"};`;
+          b.onclick=()=>{if(isMulti){curActs.has(lbl)?curActs.delete(lbl):curActs.add(lbl);}else{curKind=lbl;} draw();};
+          box.appendChild(b);
+        });
+      };
+      draw();
+    }
+    mkChips("agy-mini-kinds", KINDS, false);
+    mkChips("agy-mini-acts", ACTS, true);
+    function load(){try{return JSON.parse(localStorage.getItem(K)||"[]");}catch(e){return [];}}
+    function upd(){const n=load().filter(x=>!x.synced).length; cntEl.textContent=n?(" ("+n+")"):"";}
+    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex";};
+    document.getElementById("agy-mini-close").onclick=()=>{modal.style.display="none";};
+    modal.onclick=()=>{modal.style.display="none";};
+    document.getElementById("agy-mini-paste").onclick=async()=>{
+      try{const s=await navigator.clipboard.readText(); if(s){txt.value=(txt.value?txt.value+"\n":"")+s;}}catch(e){}
+    };
+    document.getElementById("agy-mini-save").onclick=()=>{
+      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,80))||"";
+      const note=txt.value.trim();
+      const acts=[...curActs].join(" + ");
+      const t=[`[${curKind}]`, acts?`期望输出：${acts}`:"", note||(sel?`针对高亮片段「${sel}」处理`:"请按当前页面上下文展开梳理")].filter(Boolean).join(" | ");
+      const d=new Date(), p=n=>String(n).padStart(2,"0");
+      const now=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      const list=load();
+      list.unshift({id:String(Date.now())+Math.random().toString(16).slice(2,6),module:mod,ctx:sel,text:t,urgent:urg.checked,time:now,synced:false});
+      try{localStorage.setItem(K,JSON.stringify(list));}catch(e){}
+      txt.value=""; urg.checked=false; modal.style.display="none"; upd();
+    };
+    upd();
+  })();
+  </script>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem("cb_pm_theme_v1");
+      if (s === "dark" || s === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+        document.documentElement.setAttribute("data-theme", s);
+      }
+    } catch (e) {}
+  </script>
+  <title>Monid：Agent 工具界的 OpenRouter 架构与安全接入</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fc, #0b1120);
+      --surface: light-dark(#ffffff, #111827);
+      --surface-2: light-dark(#f1f5f9, #182234);
+      --border: light-dark(#dbe3ef, #26344a);
+      --text: light-dark(#0f172a, #f1f5f9);
+      --muted: light-dark(#475569, #94a3b8);
+      --accent: light-dark(#2563eb, #60a5fa);
+      --accent-soft: light-dark(#eff6ff, #172554);
+      --ok: light-dark(#15803d, #4ade80);
+      --ok-soft: light-dark(#dcfce7, #052e16);
+      --warn: light-dark(#b45309, #fbbf24);
+      --warn-soft: light-dark(#fef3c7, #451a03);
+      --purple: light-dark(#6d28d9, #a78bfa);
+      --teal: light-dark(#0f766e, #2dd4bf);
+      --radius: 14px;
+      --shadow: light-dark(0 4px 20px rgba(15, 23, 42, 0.06), 0 6px 24px rgba(0, 0, 0, 0.35));
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+    @supports not (color: light-dark(#fff, #000)) {
+      :root { --bg:#f6f8fc;--surface:#fff;--surface-2:#f1f5f9;--border:#dbe3ef;--text:#0f172a;--muted:#475569;--accent:#2563eb;--accent-soft:#eff6ff;--ok:#15803d;--ok-soft:#dcfce7;--warn:#b45309;--warn-soft:#fef3c7;--purple:#6d28d9;--teal:#0f766e;--shadow:0 4px 20px rgba(15,23,42,.06); }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b1120;--surface:#111827;--surface-2:#182234;--border:#26344a;--text:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--accent-soft:#172554;--ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#451a03;--purple:#a78bfa;--teal:#2dd4bf;--shadow:0 6px 24px rgba(0,0,0,.35); } }
+      :root[data-theme="dark"] { --bg:#0b1120;--surface:#111827;--surface-2:#182234;--border:#26344a;--text:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--accent-soft:#172554;--ok:#4ade80;--ok-soft:#052e16;--warn:#fbbf24;--warn-soft:#451a03;--purple:#a78bfa;--teal:#2dd4bf;--shadow:0 6px 24px rgba(0,0,0,.35); }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      line-height: 1.6;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .hero, .panel-inner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    }
+    .hero { margin-bottom: 14px; }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .eyebrow {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(20px, 3vw, 27px); line-height: 1.25; }
+    h2 { margin: 0 0 10px; font-size: 17px; }
+    h3 { margin: 16px 0 8px; font-size: 15px; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; max-width: 78ch; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-v { font-size: 19px; font-weight: 700; color: var(--accent); }
+    .kpi-l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    button {
+      font: inherit; cursor: pointer; min-height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 6px 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    button:focus-visible, [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .tablist {
+      display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: inline proximity;
+      scrollbar-width: none; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tablist [role="tab"] {
+      flex: none; scroll-snap-align: start; position: relative; background: transparent; border: 0;
+      padding: 10px 14px; min-height: 42px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap;
+    }
+    .tablist [role="tab"][aria-selected="true"] { color: var(--accent); }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 8px 0; border-block-end: 3px solid var(--accent);
+    }
+    .svg-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow-x: auto; }
+    .arch-svg { width: 100%; min-width: 680px; height: auto; display: block; }
+    .node { cursor: pointer; }
+    .node[data-active="true"] rect { stroke-width: 3; }
+    .detail-card { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--accent-soft); font-size: 14px; }
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .mode-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    pre {
+      margin: 8px 0; padding: 12px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    }
+    .table-wrapper { overflow: auto; container-type: inline-size; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+    caption { text-align: left; padding: 10px 12px; font-weight: 600; font-size: 13px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    thead th { position: sticky; inset-block-start: 0; background: var(--surface-2); padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    tbody th, tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    tbody th { font-weight: 600; background: var(--surface); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    @container (width < 560px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr { border-bottom: 2px solid var(--border); padding: 6px 0; }
+      tbody th { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+      tbody td { border-bottom: 0; padding: 6px 12px; }
+      tbody td::before { content: attr(data-label) "："; font-weight: 600; color: var(--muted); }
+    }
+    .check-list { display: grid; gap: 8px; margin-top: 10px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+      border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; font-size: 13.5px;
+    }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .check-item.done { opacity: 0.72; text-decoration: line-through; }
+    .q-fab {
+      position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40; background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+      padding: 10px 16px; min-height: 44px; font-weight: 700; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    }
+    dialog.q-dialog {
+      border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+      width: min(500px, calc(100vw - 32px)); padding: 18px; box-shadow: var(--shadow);
+    }
+    dialog.q-dialog::backdrop { background: rgba(2, 6, 23, 0.55); }
+    .q-dialog textarea {
+      width: 100%; min-height: 88px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); padding: 10px; font: inherit; margin: 8px 0 10px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); background: var(--text); color: var(--bg);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">开发者工具 · Agent 工具网关 · MIT（6,821 Stars）</span>
+          <h1>Monid：Agent 工具界的 OpenRouter</h1>
+          <p class="lead">一个账号 + 一个余额钱包（或 x402），通过 CLI / Streamable HTTP MCP 统一动态路由跨 72+ 厂商的 2,000+ 数据与 AI 工具；开源层提供声明式连接器与 Sealed-Unit 密封执行引擎。</p>
+        </div>
+        <button type="button" id="btn-theme">🌓 主题</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-v">2,000+</div><div class="kpi-l">托管工具端点（72+ 厂商，含中文社媒）</div></div>
+        <div class="kpi"><div class="kpi-v">3 动词</div><div class="kpi-l">discover（免费）→ inspect（免费）→ run</div></div>
+        <div class="kpi"><div class="kpi-v">$0 报错</div><div class="kpi-l">按原始回包计费，non-2xx 或未命中不扣费</div></div>
+        <div class="kpi"><div class="kpi-v">1 产物 3 跑法</div><div class="kpi-l">本地自备 Key / CI 离线回放 / 托管注入</div></div>
+      </div>
+    </header>
+
+    <div class="tablist" role="tablist" aria-label="Monid 专题模块">
+      <button type="button" role="tab" id="m1" aria-selected="true" tabindex="0">1. 三动词与五步引擎</button>
+      <button type="button" role="tab" id="m2" aria-selected="false" tabindex="-1">2. 四大可复用工程思想</button>
+      <button type="button" role="tab" id="m3" aria-selected="false" tabindex="-1">3. Antigravity 安全接入</button>
+    </div>
+
+    <section role="tabpanel" id="mp1" aria-labelledby="m1" tabindex="0">
+      <div class="panel-inner">
+        <h2>运行时三动词 × Sealed-Unit 五步执行管线（点击查看机制）</h2>
+        <div class="svg-box">
+          <svg class="arch-svg" viewBox="0 0 860 220" role="img" aria-label="Monid 三动词路由与五步密封执行管线">
+            <g class="node" data-k="discover" data-active="true" tabindex="0" role="button">
+              <rect x="14" y="24" width="146" height="170" rx="12" fill="var(--surface)" stroke="var(--ok)" stroke-width="2" />
+              <text x="87" y="54" text-anchor="middle" fill="var(--ok)" font-size="13.5" font-weight="700">1. discover</text>
+              <text x="87" y="76" text-anchor="middle" fill="var(--ok)" font-size="11.5">免费 · 动态选型</text>
+              <text x="87" y="108" text-anchor="middle" fill="var(--text)" font-size="11.5">跨厂商实时排序</text>
+              <text x="87" y="128" text-anchor="middle" fill="var(--muted)" font-size="11">价格 / 健康度</text>
+              <text x="87" y="146" text-anchor="middle" fill="var(--muted)" font-size="11">p50 &amp; p95 延迟</text>
+              <text x="87" y="168" text-anchor="middle" fill="var(--muted)" font-size="11">更优替代 hints</text>
+            </g>
+            <line x1="162" y1="109" x2="188" y2="109" stroke="var(--muted)" stroke-width="2" />
+            <g class="node" data-k="inspect" tabindex="0" role="button">
+              <rect x="190" y="24" width="136" height="170" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+              <text x="258" y="54" text-anchor="middle" fill="var(--accent)" font-size="13.5" font-weight="700">2. inspect</text>
+              <text x="258" y="76" text-anchor="middle" fill="var(--accent)" font-size="11.5">免费 · 读契约</text>
+              <text x="258" y="110" text-anchor="middle" fill="var(--text)" font-size="11.5">输入 Zod Schema</text>
+              <text x="258" y="132" text-anchor="middle" fill="var(--muted)" font-size="11">计费模型明细</text>
+              <text x="258" y="154" text-anchor="middle" fill="var(--muted)" font-size="11">能力与边界说明</text>
+            </g>
+            <line x1="328" y1="109" x2="354" y2="109" stroke="var(--muted)" stroke-width="2" />
+            <g class="node" data-k="sealed" tabindex="0" role="button">
+              <rect x="356" y="24" width="218" height="170" rx="12" fill="var(--surface)" stroke="var(--purple)" stroke-width="2" />
+              <text x="465" y="52" text-anchor="middle" fill="var(--purple)" font-size="13.5" font-weight="700">3. run · Sealed Unit</text>
+              <text x="465" y="80" text-anchor="middle" fill="var(--text)" font-size="11.5">① JSON Schema 校验输入</text>
+              <text x="465" y="104" text-anchor="middle" fill="var(--text)" font-size="11.5">② toRequest 构造无密钥请求</text>
+              <text x="465" y="128" text-anchor="middle" fill="var(--purple)" font-size="11.5" font-weight="600">③ 传输层端口隔离注入凭据</text>
+              <text x="465" y="152" text-anchor="middle" fill="var(--muted)" font-size="11">函数按内容哈希内化防篡改</text>
+              <text x="465" y="174" text-anchor="middle" fill="var(--muted)" font-size="11">同一产物跑本地/CI/托管</text>
+            </g>
+            <line x1="576" y1="109" x2="602" y2="109" stroke="var(--muted)" stroke-width="2" />
+            <g class="node" data-k="settle" tabindex="0" role="button">
+              <rect x="604" y="24" width="240" height="170" rx="12" fill="var(--surface)" stroke="var(--teal)" stroke-width="2" />
+              <text x="724" y="52" text-anchor="middle" fill="var(--teal)" font-size="13.5" font-weight="700">4. 原始回包结算与输出</text>
+              <text x="724" y="84" text-anchor="middle" fill="var(--text)" font-size="11.5">④ usage.consolidate 锚定原始响应</text>
+              <text x="724" y="108" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="700">non-2xx / 未命中实体 = $0</text>
+              <text x="724" y="136" text-anchor="middle" fill="var(--text)" font-size="11.5">⑤ fromResponse 映射并验契约</text>
+              <text x="724" y="164" text-anchor="middle" fill="var(--muted)" font-size="11">返回结构化 JSON；空则换端点重试</text>
+            </g>
+          </svg>
+        </div>
+        <div id="arch-detail" class="detail-card" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="mp2" aria-labelledby="m2" hidden="until-found">
+      <div class="panel-inner">
+        <h2>值得反哺自身 Agent 工程的四大设计模式</h2>
+        <div tabindex="0" role="region" aria-labelledby="monid-cap" class="table-wrapper">
+          <table>
+            <caption id="monid-cap">提炼自 monid-ai/monid 源码架构与官方文档</caption>
+            <thead>
+              <tr><th>工程设计</th><th>Monid 具体实现</th><th>对自建 Agent Harness 的启发</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1. 动态路由替代硬编码</th><td data-label="具体实现">每次调用按意图从全目录选最优端点（价/健/延迟）</td><td data-label="工程启发">将厂商选择推迟到运行期，避免单家 API 涨价或挂掉拖垮全链路</td></tr>
+              <tr><th>2. 原始回包容错计费</th><td data-label="具体实现">在输出映射前按 wire 原始包结算；错误视为数据记 $0</td><td data-label="工程启发">区分“调用失败/空数据”与“有效产出”，建立清晰的费用对账锚点</td></tr>
+              <tr><th>3. meta.description 即产品</th><td data-label="具体实现">写清“做什么、不能做什么、下一步接哪个端点”</td><td data-label="工程启发">写给 Agent 看的 Skill / Tool 描述，边界与下游衔接比参数表更关键</td></tr>
+              <tr><th>4. 声明式契约 + 离线回放</th><td data-label="具体实现">无手写 SDK；Zod 契约 + Fixture 回放测试 + AGENT.md</td><td data-label="工程启发">让 Coding Agent 按参考模板与离线回归自动写新连接器，零密钥过 CI</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="mp3" aria-labelledby="m3" hidden="until-found">
+      <div class="panel-inner">
+        <h2>Antigravity 最小安全接入方案与四重预算防线</h2>
+        <div class="mode-bar" role="group" aria-label="接入方式选择">
+          <button type="button" class="mode-btn" data-mode="plugin" aria-pressed="true">推荐：独立插件开关（MCP）</button>
+          <button type="button" class="mode-btn" data-mode="global" aria-pressed="false">全局 mcp_config.json</button>
+          <button type="button" class="mode-btn" data-mode="cli" aria-pressed="false">CLI + Skill 接入</button>
+          <button type="button" class="mode-btn" data-mode="local" aria-pressed="false">本地开源引擎（自备 Key）</button>
+        </div>
+        <div id="mode-body"></div>
+
+        <h3>付费工具接入前的四重预算防线（勾选跟踪）</h3>
+        <div class="check-list" id="check-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="q-fab" id="btn-open-q">+ 记个问题</button>
+  <dialog class="q-dialog" id="q-dialog" aria-labelledby="q-title">
+    <h2 id="q-title" style="margin:0 0 4px;">记一条离线追问（自动汇总书架问题本）</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0;">写入 `cb_pm_questions_v1`，回主页联网可同步至 Obsidian `@AGY`。</p>
+    <textarea id="q-text" placeholder="写下你想对比的数据源或预算限制需求…"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="q-urgent" /> 标记高优</label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btn-cancel-q">取消</button>
+        <button type="button" class="btn-primary" id="btn-save-q">保存</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const THEME_KEY = "cb_pm_theme_v1", Q_KEY = "cb_pm_questions_v1", CHK_KEY = "monid_guard_v1";
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const sys = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      const toast = (m) => { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove("show"), 1800); };
+
+      let stored = null; try { stored = localStorage.getItem(THEME_KEY); } catch (e) {}
+      const applyTheme = (v) => {
+        if (v === "dark" || v === "light") { meta.content = v; document.documentElement.setAttribute("data-theme", v); }
+        else { meta.content = "light dark"; document.documentElement.removeAttribute("data-theme"); }
+        document.getElementById("btn-theme").textContent = (v || sys()) === "dark" ? "☀️ 切浅色" : "🌙 切深色";
+      };
+      applyTheme(stored);
+      document.getElementById("btn-theme").onclick = () => {
+        const target = (stored || sys()) === "dark" ? "light" : "dark";
+        stored = target === sys() ? null : target;
+        try { stored ? localStorage.setItem(THEME_KEY, stored) : localStorage.removeItem(THEME_KEY); } catch (e) {}
+        applyTheme(stored);
+      };
+      addEventListener("storage", (e) => { if (e.key === THEME_KEY) { stored = e.newValue; applyTheme(stored); } });
+
+      const tabs = [...document.querySelectorAll('[role="tab"]')], panels = [...document.querySelectorAll('[role="tabpanel"]')];
+      const sel = (t, f) => {
+        tabs.forEach((x, i) => {
+          const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
+          if (on) { panels[i].hidden = false; panels[i].tabIndex = 0; }
+          else { panels[i].setAttribute("hidden", "until-found"); panels[i].removeAttribute("tabindex"); }
+        });
+        t.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (f) t.focus();
+      };
+      tabs.forEach((t, i) => {
+        t.onclick = () => sel(t);
+        t.onkeydown = (e) => {
+          const n = e.key === "ArrowRight" ? tabs[(i+1)%tabs.length] : e.key === "ArrowLeft" ? tabs[(i-1+tabs.length)%tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length-1] : null;
+          if (n) { e.preventDefault(); sel(n, true); }
+        };
+      });
+      panels.forEach((p, i) => p.addEventListener("beforematch", () => sel(tabs[i])));
+
+      const INFO = {
+        discover: "<strong>1. discover（免费）</strong> — 用自然语言描述任务（如“amazon product prices”或“linkedin company profile”），引擎跨全部厂商排序，返回单价、健康度、实测 p50/p95 延迟与更佳端点提示。",
+        inspect: "<strong>2. inspect（免费）</strong> — 调用前拉取目标端点的完整 Zod/JSON 输入 Schema、计费维度（按次/按条/按千字/按视频秒）以及作者写明的能力边界说明。",
+        sealed: "<strong>3. run · Sealed Unit 密封执行</strong> — 所有连接器函数经内容哈希内化，引擎仅按值加载所需片段；先校验输入与构造无密钥请求，再由底层传输端口隔离注入凭据，密钥永不进入执行沙盒。",
+        settle: "<strong>4. 原始回包计费与容错</strong> — 在输出字段映射前先按厂商真实回包结算，避免中间转换失真；non-2xx 报错或未查到目标实体均按正常数据返回且结算 $0。"
+      };
+      const nodes = [...document.querySelectorAll(".node")];
+      const showNode = (k) => {
+        nodes.forEach((n) => n.setAttribute("data-active", String(n.dataset.k === k)));
+        document.getElementById("arch-detail").innerHTML = INFO[k];
+      };
+      nodes.forEach((n) => {
+        n.onclick = () => showNode(n.dataset.k);
+        n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showNode(n.dataset.k); } };
+      });
+      showNode("discover");
+
+      const MODES = {
+        plugin: {
+          desc: "将 Monid 封装为独立插件（~/.gemini/config/plugins/monid/），不用时在 Plugins Manager 一键禁用，零工具膨胀、零误扣费风险。",
+          code: '// ~/.gemini/config/plugins/monid/mcp_config.json\n{\n  "mcpServers": {\n    "monid": {\n      "url": "https://mcp.monid.ai/v1"\n    }\n  }\n}\n// 若当前客户端 raw url 未自动拉起 OAuth，可改用 Stdio 桥接：\n// "command": "npx", "args": ["-y", "mcp-remote", "https://mcp.monid.ai/v1"]'
+        },
+        global: {
+          desc: "直接添加到全局 ~/.gemini/config/mcp_config.json（所有会话可见；务必同时配置 Workspace 预算硬上限与调用前确认规则）。",
+          code: '{\n  "mcpServers": {\n    "monid": {\n      "url": "https://mcp.monid.ai/v1"\n    }\n  }\n}'
+        },
+        cli: {
+          desc: "不走 MCP 时可用官方 CLI + Skill，由终端按需执行并自带本地控制粒度。",
+          code: 'npm install -g @monid-ai/cli@latest\nmonid setup\nmonid skill get -o ~/.agents/skills/monid/SKILL.md'
+        },
+        local: {
+          desc: "纯本地开源模式（Deno 2.x）：复用仓库声明式连接器与你自己的厂商 API Key，完全不经过 Monid 托管钱包。",
+          code: 'git clone https://github.com/monid-ai/monid.git && cd monid\ndeno task check && deno task test\nexport TINYFISH_CREDENTIALS_API_KEY=your_key\ndeno task engine:run "tinyfish#search" --query-params \'{"query":"..."}\''
+        }
+      };
+      const mBtns = [...document.querySelectorAll(".mode-btn")], mBody = document.getElementById("mode-body");
+      const showMode = (k) => {
+        mBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === k)));
+        const m = MODES[k];
+        mBody.innerHTML = `<p style="font-size:13.5px;margin:0 0 8px;">${m.desc}</p><pre>${m.code.replace(/</g,"&lt;")}</pre><button type="button" id="btn-copy-code">复制配置/命令</button>`;
+        document.getElementById("btn-copy-code").onclick = () => {
+          navigator.clipboard?.writeText(m.code).then(() => toast("已复制")).catch(() => toast("请手动复制"));
+        };
+      };
+      mBtns.forEach((b) => b.onclick = () => showMode(b.dataset.mode));
+      showMode("plugin");
+
+      const CHKS = [
+        "1. 钱包小额预充：仅在 app.monid.ai 预充小额试水（如 $5–$10），关闭自动续费，物理封顶最大损失",
+        "2. 开启 Workspace Budget Control：在后台/Controls API 设定时间窗口 USD 硬上限（支持一键 PAUSED 急停）",
+        "3. 插件按需开关 + 租户隔离：优先放独立 Plugin 平时关闭；自动化脚本走独立 Tenant Key（X-Monid-Tenant）",
+        "4. Agent 规则护栏：强制“先 discover + inspect 报单价，单次超阈值（如 $0.10）须人工确认后才允许 run”；已有免费本地工具优先不用 Monid"
+      ];
+      let dm = {}; try { dm = JSON.parse(localStorage.getItem(CHK_KEY) || "{}"); } catch (e) {}
+      const cl = document.getElementById("check-list");
+      const render = () => {
+        cl.innerHTML = CHKS.map((t, i) => `<label class="check-item ${dm[i]?"done":""}"><input type="checkbox" data-i="${i}" ${dm[i]?"checked":""}/><span>${t}</span></label>`).join("");
+      };
+      cl.onchange = (e) => { if (!e.target.matches("input[data-i]")) return; dm[e.target.dataset.i] = e.target.checked; try { localStorage.setItem(CHK_KEY, JSON.stringify(dm)); } catch (err) {} render(); };
+      render();
+
+      const dlg = document.getElementById("q-dialog"), qt = document.getElementById("q-text"), qu = document.getElementById("q-urgent");
+      document.getElementById("btn-open-q").onclick = () => { qt.value = ""; qu.checked = false; dlg.showModal(); qt.focus(); };
+      document.getElementById("btn-cancel-q").onclick = () => dlg.close();
+      dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+      document.getElementById("btn-save-q").onclick = () => {
+        const text = qt.value.trim(); if (!text) { toast("请输入问题"); return; }
+        let list = []; try { list = JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) {}
+        const cur = document.querySelector('[role="tab"][aria-selected="true"]');
+        list.unshift({ id: "q-"+Date.now()+"-"+Math.random().toString(36).slice(2,6), module: "Monid 工具网关", ctx: cur ? cur.textContent.trim() : "接入", text, urgent: qu.checked, time: new Date().toLocaleString("zh-CN"), synced: false });
+        try { localStorage.setItem(Q_KEY, JSON.stringify(list)); dlg.close(); toast("已存入离线问题本（共 "+list.length+" 条）"); } catch (e) { toast("保存失败"); }
+      };
+    })();
+  </script>
+
+<!-- AGY Bookshelf Floating Bar (for iOS Standalone Web App) -->
+<div id="agy-shelf-back" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:6px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;">
+  <a href="../../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+  <button id="agy-mini-btn" type="button" style="display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:999px;background:rgba(37,99,235,0.92);color:#ffffff;border:1px solid rgba(147,197,253,0.45);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.32);">📝 记@AGY<span id="agy-mini-cnt" style="font-size:11px;opacity:.9;"></span></button>
+  <div id="agy-mini-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.58);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;">
+        <span>📝 点选生成 @AGY（同步至书架与 Obsidian）</span>
+        <button id="agy-mini-close" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">来源：Monid：Agent 工具界的 OpenRouter 架构与安全接入</div>
+      <div style="font-size:11px;color:#94a3b8;">1. 点选意图（免打字）：</div>
+      <div id="agy-mini-kinds" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="font-size:11px;color:#94a3b8;">2. 希望 AGY 输出（可多选）：</div>
+      <div id="agy-mini-acts" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:#94a3b8;">3. 补充说明或链接（可选）：</span>
+        <button id="agy-mini-paste" type="button" style="background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">📋 读剪贴板</button>
+      </div>
+      <textarea id="agy-mini-text" rows="3" placeholder="可选：也可不打字，直接点上方标签后按「存入」…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#fbbf24;display:inline-flex;align-items:center;gap:4px;"><input id="agy-mini-urgent" type="checkbox" /> 急问/待决策</label>
+        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">✓ 点选存入问题本</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (()=>{
+    const K="cb_pm_questions_v1", mod="Monid：Agent 工具界的 OpenRouter 架构与安全接入";
+    const KINDS=["❓ 没看懂/追问","⚖️ 做决策对比","🔗 关联延伸","✅ 转执行清单","⚠️ 发现疑点"];
+    const ACTS=["画流程图/架构图","列对比矩阵","给D1/D2建议","补真实案例","转成SOP检查表"];
+    let curKind=KINDS[0], curActs=new Set(["给D1/D2建议"]);
+    const cntEl=document.getElementById("agy-mini-cnt"), modal=document.getElementById("agy-mini-modal");
+    const txt=document.getElementById("agy-mini-text"), urg=document.getElementById("agy-mini-urgent");
+    function mkChips(boxId, list, isMulti){
+      const box=document.getElementById(boxId);
+      const draw=()=>{
+        box.innerHTML="";
+        list.forEach(lbl=>{
+          const b=document.createElement("button"); b.type="button"; b.textContent=lbl;
+          const on=isMulti?curActs.has(lbl):curKind===lbl;
+          b.style.cssText=`padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on?"#3b82f6":"#334155"};background:${on?"#2563eb":"#1e293b"};color:${on?"#fff":"#cbd5e1"};`;
+          b.onclick=()=>{if(isMulti){curActs.has(lbl)?curActs.delete(lbl):curActs.add(lbl);}else{curKind=lbl;} draw();};
+          box.appendChild(b);
+        });
+      };
+      draw();
+    }
+    mkChips("agy-mini-kinds", KINDS, false);
+    mkChips("agy-mini-acts", ACTS, true);
+    function load(){try{return JSON.parse(localStorage.getItem(K)||"[]");}catch(e){return [];}}
+    function upd(){const n=load().filter(x=>!x.synced).length; cntEl.textContent=n?(" ("+n+")"):"";}
+    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex";};
+    document.getElementById("agy-mini-close").onclick=()=>{modal.style.display="none";};
+    modal.onclick=()=>{modal.style.display="none";};
+    document.getElementById("agy-mini-paste").onclick=async()=>{
+      try{const s=await navigator.clipboard.readText(); if(s){txt.value=(txt.value?txt.value+"\n":"")+s;}}catch(e){}
+    };
+    document.getElementById("agy-mini-save").onclick=()=>{
+      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,80))||"";
+      const note=txt.value.trim();
+      const acts=[...curActs].join(" + ");
+      const t=[`[${curKind}]`, acts?`期望输出：${acts}`:"", note||(sel?`针对高亮片段「${sel}」处理`:"请按当前页面上下文展开梳理")].filter(Boolean).join(" | ");
+      const d=new Date(), p=n=>String(n).padStart(2,"0");
+      const now=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      const list=load();
+      list.unshift({id:String(Date.now())+Math.random().toString(16).slice(2,6),module:mod,ctx:sel,text:t,urgent:urg.checked,time:now,synced:false});
+      try{localStorage.setItem(K,JSON.stringify(list));}catch(e){}
+      txt.value=""; urg.checked=false; modal.style.display="none"; upd();
+    };
+    upd();
+  })();
+  </script>
+</div>
+
+</body>
+</html>
