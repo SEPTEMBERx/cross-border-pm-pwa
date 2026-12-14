@@ -127,7 +127,7 @@
     <div id="grid" class="grid"></div>
 
     <div class="meta" style="padding:4px 2px;">
-      <span>共收录 <b id="total-cnt">0</b> 个互动页面 · 上次同步：2026-12-14 13:19（版本号 <span style="font-family:monospace">202612141319-38ae84</span>）</span>
+      <span>共收录 <b id="total-cnt">0</b> 个互动页面 · 上次同步：2026-12-14 19:05（版本号 <span style="font-family:monospace">202612141905-38ae84</span>）</span>
       <span>💡 进入任意子页面后，点左下角「← 书架」可一键返回</span>
     </div>
   </main>
@@ -136,12 +136,20 @@
   <div id="q-modal" class="q-modal hidden">
     <div class="q-box" onclick="event.stopPropagation()">
       <div class="row" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
-        <b>📝 离线问题本（与所有子页面自动共享）</b>
+        <b>📝 离线问题本（与所有子页面 & Obsidian 同步）</b>
         <button class="btn" onclick="document.getElementById('q-modal').classList.add('hidden')">关闭 ✕</button>
       </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--card2);">
+        <textarea id="q-quick-text" rows="2" placeholder="在书架里直接记一条灵感 / 追问 / 链接给 @AGY…" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;resize:vertical;"></textarea>
+        <div class="row">
+          <label style="font-size:12px;color:var(--warn);display:inline-flex;align-items:center;gap:4px;"><input id="q-quick-urgent" type="checkbox" /> 急问/待决策</label>
+          <button id="btn-quick-add" class="btn">+ 加入问题本</button>
+        </div>
+      </div>
       <div class="row">
-        <button id="btn-copy-all" class="btn btn-p">📋 一键复制给 Antigravity</button>
-        <button id="btn-export-all" class="btn">💾 导出待问清单 (.md)</button>
+        <button id="btn-sync-obsidian" class="btn btn-p">🟣 一键同步进 Obsidian 收件箱</button>
+        <button id="btn-copy-all" class="btn">📋 复制给 AGY</button>
+        <button id="btn-export-all" class="btn">💾 导出 .md</button>
       </div>
       <div id="q-items" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
@@ -222,16 +230,30 @@
     document.getElementById("q-search").addEventListener("input", e => { keyword = e.target.value; render(); });
     render();
 
-    // Shared Offline Question Inbox
+    // Shared Offline Question Inbox <-> Obsidian AGY 收件箱
+    const Q_KEY = "cb_pm_questions_v1";
+    const OBSIDIAN_VAULT = "AGY 专题知识库";
+    const OBSIDIAN_INBOX = "00-收件箱/02-待AGY解答与决策（@AGY）.md";
     function loadQs() {
-      try { return JSON.parse(localStorage.getItem("cb_pm_questions_v1") || "[]"); } catch(e) { return []; }
+      try { return JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch(e) { return []; }
+    }
+    function saveQs(qs) {
+      try { localStorage.setItem(Q_KEY, JSON.stringify(qs)); } catch(e) {}
+      renderQs();
+    }
+    function escHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
     }
     function buildMd(items) {
-      const lines = ["# AGY 书架 · 离线待解答问题清单", ""];
-      items.forEach((q, i) => {
-        lines.push(`## ${i+1}. ${q.urgent ? "🔥 [项目急问] " : ""}[${q.module}]${q.ctx ? " · " + q.ctx : ""}`);
-        lines.push(`- 记录时间：${q.time}`);
-        lines.push(`- 问题内容：${q.text}`, "");
+      const lines = [];
+      items.forEach((q) => {
+        const urg = q.urgent ? "🔥 [急问] " : "";
+        const ctxPart = q.ctx ? ` · ${q.ctx}` : "";
+        const qid = q.id || ("manual-" + Date.now());
+        lines.push(`- [ ] #todo/agy [src:: iPad书架] [q-id:: ${qid}] [module:: ${q.module || "通用"}] ${q.time || ""}`);
+        lines.push(`  > [!todo] @AGY ${urg}${q.module || "通用"}${ctxPart}`);
+        String(q.text || "").split(/\r?\n/).forEach(ln => lines.push(ln ? `  > ${ln}` : "  >"));
+        lines.push("");
       });
       return lines.join("\n");
     }
@@ -241,20 +263,78 @@
       document.getElementById("q-cnt").textContent = pending;
       const box = document.getElementById("q-items");
       if (!qs.length) {
-        box.innerHTML = `<div class="q-item" style="text-align:center;color:var(--muted);">暂无问题。打开「跨境交付 PM 离线版」并在任意模块点「+ 记个问题」，这里就会自动同步显示！</div>`;
+        box.innerHTML = `<div class="q-item" style="text-align:center;color:var(--muted);">暂无问题。在上方输入框或任意子页面点「📝 记@AGY」即可记录，随后点「🟣 一键同步进 Obsidian 收件箱」。</div>`;
         return;
       }
       box.innerHTML = qs.map(q => `<div class="q-item">
-        <div class="meta"><b>${q.module} ${q.ctx ? "· "+q.ctx : ""}</b><span>${q.synced ? "✓ 已提交" : "● 待提交"} · ${q.time}</span></div>
-        <div style="margin-top:6px;white-space:pre-wrap;">${q.text}</div>
+        <div class="meta"><b>${escHtml(q.module)}${q.ctx ? " · " + escHtml(q.ctx) : ""} ${q.urgent ? "🔥" : ""}</b><span>${q.synced ? "✓ 已同步" : "● 待同步"} · ${escHtml(q.time)}</span></div>
+        <div style="margin-top:6px;white-space:pre-wrap;">${escHtml(q.text)}</div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px;">
+          <button class="btn" style="min-height:28px;padding:3px 9px;font-size:12px;" data-act="toggle" data-id="${escHtml(q.id)}">${q.synced ? "标为待同步" : "标为已同步"}</button>
+          <button class="btn" style="min-height:28px;padding:3px 9px;font-size:12px;" data-act="del" data-id="${escHtml(q.id)}">删除</button>
+        </div>
       </div>`).join("");
+      box.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.id;
+          let list = loadQs();
+          if (b.dataset.act === "del") list = list.filter(x => String(x.id) !== id);
+          if (b.dataset.act === "toggle") list = list.map(x => String(x.id) === id ? { ...x, synced: !x.synced } : x);
+          saveQs(list);
+        };
+      });
     }
+    document.getElementById("btn-quick-add").onclick = () => {
+      const txtEl = document.getElementById("q-quick-text");
+      const text = txtEl.value.trim();
+      if (!text) { toast("先输入问题内容"); return; }
+      const d = new Date(), p = n => String(n).padStart(2, "0");
+      const now = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      const qs = loadQs();
+      qs.unshift({
+        id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+        module: "AGY 总书架",
+        ctx: "",
+        text,
+        urgent: document.getElementById("q-quick-urgent").checked,
+        time: now,
+        synced: false
+      });
+      txtEl.value = "";
+      document.getElementById("q-quick-urgent").checked = false;
+      saveQs(qs);
+      toast("✓ 已存入问题本");
+    };
+    document.getElementById("btn-sync-obsidian").onclick = () => {
+      const qs = loadQs();
+      const items = qs.filter(x => !x.synced);
+      const use = items.length ? items : qs;
+      if (!use.length) { toast("还没有待同步的问题"); return; }
+      const body = buildMd(use);
+      const uri = "obsidian://new?vault=" + encodeURIComponent(OBSIDIAN_VAULT) +
+        "&file=" + encodeURIComponent(OBSIDIAN_INBOX) +
+        "&append=true&content=" + encodeURIComponent("\n" + body + "\n");
+      const markDone = () => {
+        const ids = new Set(use.map(x => String(x.id)));
+        saveQs(loadQs().map(x => ids.has(String(x.id)) ? { ...x, synced: true } : x));
+      };
+      if (uri.length > 6000) {
+        if (navigator.clipboard) navigator.clipboard.writeText(body).catch(() => {});
+        window.location.href = "obsidian://open?vault=" + encodeURIComponent(OBSIDIAN_VAULT) + "&file=" + encodeURIComponent(OBSIDIAN_INBOX);
+        markDone();
+        toast("内容较长已复制到剪贴板并打开 Obsidian，请直接粘贴进收件箱");
+        return;
+      }
+      markDone();
+      toast("✓ 正在写入 Obsidian 00-收件箱…");
+      window.location.href = uri;
+    };
     document.getElementById("btn-inbox").onclick = () => { renderQs(); document.getElementById("q-modal").classList.remove("hidden"); };
     document.getElementById("q-modal").onclick = () => document.getElementById("q-modal").classList.add("hidden");
     document.getElementById("btn-copy-all").onclick = () => {
       const qs = loadQs(); const items = qs.filter(x => !x.synced); const use = items.length ? items : qs;
       if (!use.length) { toast("还没有记问题"); return; }
-      navigator.clipboard.writeText(buildMd(use)).then(() => toast("✓ 已复制 " + use.length + " 条问题，去粘贴给 Antigravity 吧！"));
+      navigator.clipboard.writeText(buildMd(use)).then(() => toast("✓ 已复制 " + use.length + " 条 @AGY 格式问题，去粘贴给 Antigravity 吧！"));
     };
     document.getElementById("btn-export-all").onclick = () => {
       const qs = loadQs(); const items = qs.filter(x => !x.synced); const use = items.length ? items : qs;
@@ -262,7 +342,7 @@
       const blob = new Blob([buildMd(use)], { type: "text/markdown;charset=utf-8" });
       const u = URL.createObjectURL(blob); const a = document.createElement("a");
       a.href = u; a.download = "AGY待解答问题.md"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
-      toast("✓ 已导出 .md");
+      toast("✓ 已导出 .md（存进 Obsidian 00-收件箱即可同步）");
     };
     renderQs();
 

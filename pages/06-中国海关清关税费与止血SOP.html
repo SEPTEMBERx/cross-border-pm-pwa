@@ -236,8 +236,48 @@
     calcTax();
   </script>
 
-<!-- AGY Bookshelf Back Button (for iOS Standalone Web App) -->
-<a id="agy-shelf-back" href="../index.html" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+<!-- AGY Bookshelf Floating Bar (for iOS Standalone Web App) -->
+<div id="agy-shelf-back" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:6px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;">
+  <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+  <button id="agy-mini-btn" type="button" style="display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:999px;background:rgba(37,99,235,0.92);color:#ffffff;border:1px solid rgba(147,197,253,0.45);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.32);">📝 记@AGY<span id="agy-mini-cnt" style="font-size:11px;opacity:.9;"></span></button>
+  <div id="agy-mini-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.58);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:460px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;">
+        <span>📝 记一条 @AGY（同步至书架问题本）</span>
+        <button id="agy-mini-close" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">来源：06-中国海关清关税费与止血SOP</div>
+      <textarea id="agy-mini-text" rows="4" placeholder="写下你的追问、补充灵感、或需要 AGY 整理的要点…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#fbbf24;display:inline-flex;align-items:center;gap:4px;"><input id="agy-mini-urgent" type="checkbox" /> 急问/待决策</label>
+        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">存入问题本</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (()=>{
+    const K="cb_pm_questions_v1", mod="06-中国海关清关税费与止血SOP";
+    const cntEl=document.getElementById("agy-mini-cnt"), modal=document.getElementById("agy-mini-modal");
+    const txt=document.getElementById("agy-mini-text"), urg=document.getElementById("agy-mini-urgent");
+    function load(){try{return JSON.parse(localStorage.getItem(K)||"[]");}catch(e){return [];}}
+    function upd(){const n=load().filter(x=>!x.synced).length; cntEl.textContent=n?(" ("+n+")"):"";}
+    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex"; setTimeout(()=>txt.focus(),60);};
+    document.getElementById("agy-mini-close").onclick=()=>{modal.style.display="none";};
+    modal.onclick=()=>{modal.style.display="none";};
+    document.getElementById("agy-mini-save").onclick=()=>{
+      const t=txt.value.trim(); if(!t)return;
+      const d=new Date(), p=n=>String(n).padStart(2,"0");
+      const now=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      const list=load();
+      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,60))||"";
+      list.unshift({id:String(Date.now())+Math.random().toString(16).slice(2,6),module:mod,ctx:sel,text:t,urgent:urg.checked,time:now,synced:false});
+      try{localStorage.setItem(K,JSON.stringify(list));}catch(e){}
+      txt.value=""; urg.checked=false; modal.style.display="none"; upd();
+    };
+    upd();
+  })();
+  </script>
+</div>
 
 </body>
 </html>
