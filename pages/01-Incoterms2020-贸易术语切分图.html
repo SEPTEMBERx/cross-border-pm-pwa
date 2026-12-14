@@ -297,35 +297,67 @@
   <a href="../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
   <button id="agy-mini-btn" type="button" style="display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:999px;background:rgba(37,99,235,0.92);color:#ffffff;border:1px solid rgba(147,197,253,0.45);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.32);">📝 记@AGY<span id="agy-mini-cnt" style="font-size:11px;opacity:.9;"></span></button>
   <div id="agy-mini-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.58);align-items:center;justify-content:center;padding:16px;">
-    <div style="width:100%;max-width:460px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
+    <div style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;">
-        <span>📝 记一条 @AGY（同步至书架问题本）</span>
+        <span>📝 点选生成 @AGY（同步至书架与 Obsidian）</span>
         <button id="agy-mini-close" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
       </div>
       <div style="font-size:12px;color:#94a3b8;">来源：01-Incoterms2020-贸易术语切分图</div>
-      <textarea id="agy-mini-text" rows="4" placeholder="写下你的追问、补充灵感、或需要 AGY 整理的要点…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
+      <div style="font-size:11px;color:#94a3b8;">1. 点选意图（免打字）：</div>
+      <div id="agy-mini-kinds" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="font-size:11px;color:#94a3b8;">2. 希望 AGY 输出（可多选）：</div>
+      <div id="agy-mini-acts" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:#94a3b8;">3. 补充说明或链接（可选）：</span>
+        <button id="agy-mini-paste" type="button" style="background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">📋 读剪贴板</button>
+      </div>
+      <textarea id="agy-mini-text" rows="3" placeholder="可选：也可不打字，直接点上方标签后按「存入」…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <label style="font-size:12px;color:#fbbf24;display:inline-flex;align-items:center;gap:4px;"><input id="agy-mini-urgent" type="checkbox" /> 急问/待决策</label>
-        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">存入问题本</button>
+        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">✓ 点选存入问题本</button>
       </div>
     </div>
   </div>
   <script>
   (()=>{
     const K="cb_pm_questions_v1", mod="01-Incoterms2020-贸易术语切分图";
+    const KINDS=["❓ 没看懂/追问","⚖️ 做决策对比","🔗 关联延伸","✅ 转执行清单","⚠️ 发现疑点"];
+    const ACTS=["画流程图/架构图","列对比矩阵","给D1/D2建议","补真实案例","转成SOP检查表"];
+    let curKind=KINDS[0], curActs=new Set(["给D1/D2建议"]);
     const cntEl=document.getElementById("agy-mini-cnt"), modal=document.getElementById("agy-mini-modal");
     const txt=document.getElementById("agy-mini-text"), urg=document.getElementById("agy-mini-urgent");
+    function mkChips(boxId, list, isMulti){
+      const box=document.getElementById(boxId);
+      const draw=()=>{
+        box.innerHTML="";
+        list.forEach(lbl=>{
+          const b=document.createElement("button"); b.type="button"; b.textContent=lbl;
+          const on=isMulti?curActs.has(lbl):curKind===lbl;
+          b.style.cssText=`padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on?"#3b82f6":"#334155"};background:${on?"#2563eb":"#1e293b"};color:${on?"#fff":"#cbd5e1"};`;
+          b.onclick=()=>{if(isMulti){curActs.has(lbl)?curActs.delete(lbl):curActs.add(lbl);}else{curKind=lbl;} draw();};
+          box.appendChild(b);
+        });
+      };
+      draw();
+    }
+    mkChips("agy-mini-kinds", KINDS, false);
+    mkChips("agy-mini-acts", ACTS, true);
     function load(){try{return JSON.parse(localStorage.getItem(K)||"[]");}catch(e){return [];}}
     function upd(){const n=load().filter(x=>!x.synced).length; cntEl.textContent=n?(" ("+n+")"):"";}
-    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex"; setTimeout(()=>txt.focus(),60);};
+    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex";};
     document.getElementById("agy-mini-close").onclick=()=>{modal.style.display="none";};
     modal.onclick=()=>{modal.style.display="none";};
+    document.getElementById("agy-mini-paste").onclick=async()=>{
+      try{const s=await navigator.clipboard.readText(); if(s){txt.value=(txt.value?txt.value+"\n":"")+s;}}catch(e){}
+    };
     document.getElementById("agy-mini-save").onclick=()=>{
-      const t=txt.value.trim(); if(!t)return;
+      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,80))||"";
+      const note=txt.value.trim();
+      const acts=[...curActs].join(" + ");
+      const t=[`[${curKind}]`, acts?`期望输出：${acts}`:"", note||(sel?`针对高亮片段「${sel}」处理`:"请按当前页面上下文展开梳理")].filter(Boolean).join(" | ");
       const d=new Date(), p=n=>String(n).padStart(2,"0");
       const now=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
       const list=load();
-      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,60))||"";
       list.unshift({id:String(Date.now())+Math.random().toString(16).slice(2,6),module:mod,ctx:sel,text:t,urgent:urg.checked,time:now,synced:false});
       try{localStorage.setItem(K,JSON.stringify(list));}catch(e){}
       txt.value=""; urg.checked=false; modal.style.display="none"; upd();

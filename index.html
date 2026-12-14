@@ -127,7 +127,7 @@
     <div id="grid" class="grid"></div>
 
     <div class="meta" style="padding:4px 2px;">
-      <span>共收录 <b id="total-cnt">0</b> 个互动页面 · 上次同步：2026-12-14 19:05（版本号 <span style="font-family:monospace">202612141905-38ae84</span>）</span>
+      <span>共收录 <b id="total-cnt">0</b> 个互动页面 · 上次同步：2026-12-14 19:09（版本号 <span style="font-family:monospace">202612141909-38ae84</span>）</span>
       <span>💡 进入任意子页面后，点左下角「← 书架」可一键返回</span>
     </div>
   </main>
@@ -139,11 +139,21 @@
         <b>📝 离线问题本（与所有子页面 & Obsidian 同步）</b>
         <button class="btn" onclick="document.getElementById('q-modal').classList.add('hidden')">关闭 ✕</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--card2);">
-        <textarea id="q-quick-text" rows="2" placeholder="在书架里直接记一条灵感 / 追问 / 链接给 @AGY…" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;resize:vertical;"></textarea>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card2);">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">1. 点选输入类型（免敲字）</div>
+        <div id="q-chip-kinds" class="pills"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">2. 点选归属专题</div>
+        <div id="q-chip-topics" class="pills"></div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">3. 点选期望 AGY 输出（可多选）</div>
+        <div id="q-chip-acts" class="pills"></div>
+        <div class="row" style="margin-top:2px;">
+          <span style="font-size:12px;color:var(--muted);">4. 链接或补充备注（可点右侧粘贴剪贴板）</span>
+          <button id="btn-paste-clip" class="btn" style="min-height:30px;padding:4px 10px;font-size:12px;">📋 读剪贴板</button>
+        </div>
+        <textarea id="q-quick-text" rows="2" placeholder="点「读剪贴板」填入微信/X链接，或直接只靠上方标签生成…" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;resize:vertical;"></textarea>
         <div class="row">
           <label style="font-size:12px;color:var(--warn);display:inline-flex;align-items:center;gap:4px;"><input id="q-quick-urgent" type="checkbox" /> 急问/待决策</label>
-          <button id="btn-quick-add" class="btn">+ 加入问题本</button>
+          <button id="btn-quick-add" class="btn btn-p">+ 点选存入问题本</button>
         </div>
       </div>
       <div class="row">
@@ -284,18 +294,56 @@
         };
       });
     }
+    const Q_KINDS = ["🔗 链接归档", "🖼️ 截图识图", "❓ 追问理解", "⚖️ 决策对比", "✅ 生成执行SOP"];
+    const Q_TOPICS = ["待定专题", "PMBOK8", "跨境交付PM", "AI工程", "投资入门", "开发基建", "个人商业", "高效学习", "内容认知", "Obsidian/PKM"];
+    const Q_ACTS = ["整理归纳入库", "提取图文字/画流程图", "列对比矩阵", "给D1/D2决策建议", "补真实案例", "转成检查清单"];
+    let selKind = Q_KINDS[0];
+    let selTopic = Q_TOPICS[0];
+    const selActs = new Set(["整理归纳入库", "提取图文字/画流程图"]);
+    function renderQuickChips() {
+      const draw = (id, list, multi) => {
+        const box = document.getElementById(id);
+        box.innerHTML = list.map(v => {
+          const on = multi ? selActs.has(v) : (id === "q-chip-kinds" ? selKind === v : selTopic === v);
+          return `<button type="button" class="pill ${on ? "active" : ""}" data-v="${escHtml(v)}" style="min-height:30px;padding:4px 10px;font-size:12px;">${escHtml(v)}</button>`;
+        }).join("");
+        box.querySelectorAll("button").forEach(b => b.onclick = () => {
+          const v = b.dataset.v;
+          if (multi) { selActs.has(v) ? selActs.delete(v) : selActs.add(v); }
+          else if (id === "q-chip-kinds") selKind = v;
+          else selTopic = v;
+          renderQuickChips();
+        });
+      };
+      draw("q-chip-kinds", Q_KINDS, false);
+      draw("q-chip-topics", Q_TOPICS, false);
+      draw("q-chip-acts", Q_ACTS, true);
+    }
+    renderQuickChips();
+    document.getElementById("btn-paste-clip").onclick = async () => {
+      try {
+        const s = await navigator.clipboard.readText();
+        if (!s) { toast("剪贴板暂无文字"); return; }
+        const el = document.getElementById("q-quick-text");
+        el.value = (el.value ? el.value + "\n" : "") + s.trim();
+        toast("✓ 已读取剪贴板");
+      } catch(e) {
+        toast("浏览器未授权读取剪贴板，请长按输入框点粘贴");
+      }
+    };
     document.getElementById("btn-quick-add").onclick = () => {
       const txtEl = document.getElementById("q-quick-text");
-      const text = txtEl.value.trim();
-      if (!text) { toast("先输入问题内容"); return; }
+      const raw = txtEl.value.trim();
+      const acts = [...selActs].join(" + ");
+      const composed = [`[${selKind}]`, acts ? `动作：${acts}` : "", raw || "（纯标签点选：请结合上下文或附件处理）"].filter(Boolean).join(" | ");
       const d = new Date(), p = n => String(n).padStart(2, "0");
       const now = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
       const qs = loadQs();
       qs.unshift({
         id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
-        module: "AGY 总书架",
-        ctx: "",
-        text,
+        module: selTopic,
+        ctx: selKind,
+        text: composed,
         urgent: document.getElementById("q-quick-urgent").checked,
         time: now,
         synced: false
@@ -303,7 +351,7 @@
       txtEl.value = "";
       document.getElementById("q-quick-urgent").checked = false;
       saveQs(qs);
-      toast("✓ 已存入问题本");
+      toast("✓ 已点选存入问题本");
     };
     document.getElementById("btn-sync-obsidian").onclick = () => {
       const qs = loadQs();
