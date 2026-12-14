@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem("cb_pm_theme_v1");
+      if (s === "dark" || s === "light") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+        document.documentElement.setAttribute("data-theme", s);
+      }
+    } catch (e) {}
+  </script>
+  <title>TailRemote：0.5 MB 原生低延迟远程桌面全景解析</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fc, #0b1120);
+      --surface: light-dark(#ffffff, #111827);
+      --surface-2: light-dark(#f1f5f9, #182234);
+      --border: light-dark(#dbe3ef, #26344a);
+      --text: light-dark(#0f172a, #f1f5f9);
+      --muted: light-dark(#475569, #94a3b8);
+      --accent: light-dark(#2563eb, #60a5fa);
+      --accent-soft: light-dark(#eff6ff, #172554);
+      --ok: light-dark(#15803d, #4ade80);
+      --ok-soft: light-dark(#dcfce7, #052e16);
+      --warn: light-dark(#b45309, #fbbf24);
+      --warn-soft: light-dark(#fef3c7, #451a03);
+      --danger: light-dark(#b91c1c, #f87171);
+      --purple: light-dark(#6d28d9, #a78bfa);
+      --teal: light-dark(#0f766e, #2dd4bf);
+      --radius: 14px;
+      --shadow: light-dark(0 4px 20px rgba(15, 23, 42, 0.06), 0 6px 24px rgba(0, 0, 0, 0.35));
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Fallback for older Safari without light-dark() */
+    @supports not (color: light-dark(#fff, #000)) {
+      :root {
+        --bg: #f6f8fc; --surface: #ffffff; --surface-2: #f1f5f9; --border: #dbe3ef;
+        --text: #0f172a; --muted: #475569; --accent: #2563eb; --accent-soft: #eff6ff;
+        --ok: #15803d; --ok-soft: #dcfce7; --warn: #b45309; --warn-soft: #fef3c7;
+        --danger: #b91c1c; --purple: #6d28d9; --teal: #0f766e;
+        --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0b1120; --surface: #111827; --surface-2: #182234; --border: #26344a;
+          --text: #f1f5f9; --muted: #94a3b8; --accent: #60a5fa; --accent-soft: #172554;
+          --ok: #4ade80; --ok-soft: #052e16; --warn: #fbbf24; --warn-soft: #451a03;
+          --danger: #f87171; --purple: #a78bfa; --teal: #2dd4bf;
+          --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #111827; --surface-2: #182234; --border: #26344a;
+        --text: #f1f5f9; --muted: #94a3b8; --accent: #60a5fa; --accent-soft: #172554;
+        --ok: #4ade80; --ok-soft: #052e16; --warn: #fbbf24; --warn-soft: #451a03;
+        --danger: #f87171; --purple: #a78bfa; --teal: #2dd4bf;
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .wrap { max-width: 1040px; margin: 0 auto; }
+
+    /* Header */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 78ch;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      min-height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 12px;
+      transition: border-color .15s, background .15s, transform .08s;
+    }
+    button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+    button:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tablist {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scroll-snap-type: inline proximity;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      padding-bottom: 2px;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tablist [role="tab"] {
+      flex: none;
+      scroll-snap-align: start;
+      position: relative;
+      background: transparent;
+      border: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 10px 14px;
+      min-height: 42px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 3px solid var(--accent);
+      border-radius: 2px;
+    }
+
+    /* Panel wrapper: avoid styling panel directly for hidden=until-found */
+    .panel-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 { margin: 16px 0 8px; font-size: 15px; }
+    p { margin: 0 0 10px; }
+
+    /* Interactive Architecture SVG */
+    .arch-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .arch-svg { width: 100%; min-width: 680px; height: auto; display: block; }
+    .arch-node { cursor: pointer; transition: opacity .15s; }
+    .arch-node rect { transition: stroke-width .15s, filter .15s; }
+    .arch-node[data-active="true"] rect { stroke-width: 3; }
+    .arch-detail {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      font-size: 14px;
+    }
+    .arch-detail strong { color: var(--accent); }
+
+    /* Decision Scenarios */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .scenario-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .verdict {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .verdict-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Responsive Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+    }
+    caption {
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody th, tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    .col-hl { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-weight: 600; }
+
+    @container (width < 580px) {
+      .stackable table, .stackable thead, .stackable tbody, .stackable tr, .stackable th, .stackable td {
+        display: block;
+      }
+      .stackable thead { display: none; }
+      .stackable tr {
+        border-bottom: 2px solid var(--border);
+        padding: 8px 0;
+      }
+      .stackable tbody th {
+        position: static;
+        background: var(--surface-2);
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .stackable tbody td {
+        border-bottom: 0;
+        padding: 6px 12px;
+      }
+      .stackable tbody td::before {
+        content: attr(data-label) "：";
+        font-weight: 600;
+        color: var(--muted);
+      }
+    }
+
+    /* Benchmarks */
+    .bench-list { display: grid; gap: 12px; margin-top: 10px; }
+    .bench-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .bench-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 90px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .bar-track {
+      height: 12px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-a { background: var(--accent); }
+    .bar-b { background: var(--muted); opacity: 0.7; }
+    .bench-note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+    /* CLI & Checklist */
+    .cmd-list { display: grid; gap: 8px; margin-bottom: 16px; }
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+    }
+    .cmd-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .cmd-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .check-list { display: grid; gap: 8px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .check-item.done { opacity: 0.72; text-decoration: line-through; }
+
+    /* Floating Offline Question Button + Modal */
+    .q-fab {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40;
+      background: var(--accent);
+      color: #ffffff;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    }
+    .q-fab:hover { filter: brightness(1.06); }
+    dialog.q-dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      width: min(520px, calc(100vw - 32px));
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    dialog.q-dialog::backdrop { background: rgba(2, 6, 23, 0.55); }
+    .q-dialog textarea {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px;
+      font: inherit;
+      resize: vertical;
+      margin: 8px 0 10px;
+    }
+    .q-dialog-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">开发者工具 · P2P 远程桌面 · v2.0.0（AGPL-3.0）</span>
+          <h1>TailRemote：0.5 MB 原生低延迟 Tailscale 远程桌面</h1>
+          <p class="lead">抛弃 100 MB Electron 与第三方云中继。被控端仅 0.50 MB 纯原生主机，主控端（Mac / Win / iPad / 手机）零安装，浏览器扫码直连 120fps 硬件 HEVC。</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="btn-theme" aria-label="切换深浅主题">🌓 主题</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val">0.50 MB</div><div class="kpi-lbl">macOS Apple Silicon 签名包（Win 0.47 MB / Linux 293 KB）</div></div>
+        <div class="kpi"><div class="kpi-val">-85%</div><div class="kpi-lbl">1440p60 HEVC full p99 延迟（17.2ms vs 113.0ms）</div></div>
+        <div class="kpi"><div class="kpi-val">120 fps</div><div class="kpi-lbl">浏览器原生硬解 HEVC，主控端零 App 安装</div></div>
+        <div class="kpi"><div class="kpi-val">0 中继</div><div class="kpi-lbl">Tailscale WireGuard / LAN 端到端加密直连</div></div>
+      </div>
+    </header>
+
+    <div class="tablist" role="tablist" aria-label="TailRemote 专题模块">
+      <button type="button" role="tab" id="tab-arch" aria-selected="true" tabindex="0">1. 零框架架构</button>
+      <button type="button" role="tab" id="tab-compare" aria-selected="false" tabindex="-1">2. 选型与横评</button>
+      <button type="button" role="tab" id="tab-bench" aria-selected="false" tabindex="-1">3. 实测基准</button>
+      <button type="button" role="tab" id="tab-ops" aria-selected="false" tabindex="-1">4. CLI 与排障</button>
+    </div>
+
+    <!-- Tab 1: Architecture -->
+    <section role="tabpanel" id="panel-arch" aria-labelledby="tab-arch" tabindex="0">
+      <div class="panel-inner">
+        <h2>零框架原生栈与端到端链路（点击节点看细节）</h2>
+        <div class="arch-wrap">
+          <svg class="arch-svg" viewBox="0 0 860 220" role="img" aria-label="TailRemote 零中转 P2P 架构图">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+              </marker>
+            </defs>
+
+            <g class="arch-node" data-node="capture" data-active="true" tabindex="0" role="button" aria-label="系统级采集与硬件编码">
+              <rect x="14" y="24" width="186" height="168" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
+              <text x="107" y="54" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="700">1. 系统采集与硬编</text>
+              <text x="107" y="84" text-anchor="middle" fill="var(--text)" font-size="12">macOS: ScreenCaptureKit</text>
+              <text x="107" y="104" text-anchor="middle" fill="var(--muted)" font-size="11.5">+ VideoToolbox / AudioToolbox</text>
+              <text x="107" y="132" text-anchor="middle" fill="var(--text)" font-size="12">Win: DXGI + NVENC/QSV</text>
+              <text x="107" y="152" text-anchor="middle" fill="var(--text)" font-size="12">Omarchy: Hyprland + VA-API</text>
+              <text x="107" y="176" text-anchor="middle" fill="var(--ok)" font-size="11">无 FFmpeg / 无 WebView</text>
+            </g>
+
+            <line x1="202" y1="108" x2="234" y2="108" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+
+            <g class="arch-node" data-node="engine" tabindex="0" role="button" aria-label="自研纯C11引擎 TailRTC 与 TailHTTP">
+              <rect x="238" y="24" width="192" height="168" rx="14" fill="var(--surface)" stroke="var(--purple)" stroke-width="2" />
+              <text x="334" y="54" text-anchor="middle" fill="var(--purple)" font-size="13" font-weight="700">2. 自研纯 C11 核心</text>
+              <text x="334" y="84" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">TailRTC (~176 KB)</text>
+              <text x="334" y="104" text-anchor="middle" fill="var(--muted)" font-size="11.5">+ 精简 Mbed TLS (~325 KB)</text>
+              <text x="334" y="132" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">TailHTTP (~520 LOC)</text>
+              <text x="334" y="152" text-anchor="middle" fill="var(--muted)" font-size="11.5">Network.framework / Winsock2</text>
+              <text x="334" y="176" text-anchor="middle" fill="var(--purple)" font-size="11">替代 12 MB libwebrtc</text>
+            </g>
+
+            <line x1="432" y1="108" x2="464" y2="108" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+
+            <g class="arch-node" data-node="network" tabindex="0" role="button" aria-label="Tailscale 或 LAN 加密通道">
+              <rect x="468" y="24" width="176" height="168" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="2" />
+              <text x="556" y="54" text-anchor="middle" fill="var(--teal)" font-size="13" font-weight="700">3. 零中转加密网</text>
+              <text x="556" y="84" text-anchor="middle" fill="var(--text)" font-size="12">Tailscale Serve HTTPS</text>
+              <text x="556" y="104" text-anchor="middle" fill="var(--muted)" font-size="11.5">信令 tcp:7443 + 媒体 udp:*</text>
+              <text x="556" y="132" text-anchor="middle" fill="var(--text)" font-size="12">LAN / 自定义 VPN 模式</text>
+              <text x="556" y="152" text-anchor="middle" fill="var(--muted)" font-size="11.5">Headscale / ZeroTier / NetBird</text>
+              <text x="556" y="176" text-anchor="middle" fill="var(--teal)" font-size="11">C 引擎硬限制 Tailnet 网段</text>
+            </g>
+
+            <line x1="646" y1="108" x2="678" y2="108" stroke="var(--muted)" stroke-width="2" marker-end="url(#arrow)" />
+
+            <g class="arch-node" data-node="viewer" tabindex="0" role="button" aria-label="任意浏览器零安装主控端">
+              <rect x="682" y="24" width="164" height="168" rx="14" fill="var(--surface)" stroke="var(--ok)" stroke-width="2" />
+              <text x="764" y="54" text-anchor="middle" fill="var(--ok)" font-size="13" font-weight="700">4. 任意浏览器</text>
+              <text x="764" y="84" text-anchor="middle" fill="var(--text)" font-size="12">Mac / Win / iPad / 手机</text>
+              <text x="764" y="104" text-anchor="middle" fill="var(--muted)" font-size="11.5">扫码或开链接即连</text>
+              <text x="764" y="132" text-anchor="middle" fill="var(--text)" font-size="12">硬解 120fps HEVC</text>
+              <text x="764" y="152" text-anchor="middle" fill="var(--muted)" font-size="11.5">触控光标 · 修饰键 · 传文件</text>
+              <text x="764" y="176" text-anchor="middle" fill="var(--ok)" font-size="11">免装 Viewer App</text>
+            </g>
+          </svg>
+        </div>
+        <div id="arch-detail" class="arch-detail" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Comparison & Scenario Picker -->
+    <section role="tabpanel" id="panel-compare" aria-labelledby="tab-compare" hidden="until-found">
+      <div class="panel-inner">
+        <h2>场景决策器：什么时候选 TailRemote，什么时候留 RustDesk？</h2>
+        <div class="scenario-bar" role="group" aria-label="选择你的远程使用场景">
+          <button type="button" class="scenario-btn" data-scene="ipad" aria-pressed="true">📱 iPad / 手机外出控自家 Mac</button>
+          <button type="button" class="scenario-btn" data-scene="headless" aria-pressed="false">🖥️ 合盖 Mac / 无显示器主机</button>
+          <button type="button" class="scenario-btn" data-scene="help" aria-pressed="false">🤝 帮家人/客户临时远程排障</button>
+          <button type="button" class="scenario-btn" data-scene="color" aria-pressed="false">🎮 4:4:4 高色准或手柄串流</button>
+        </div>
+        <div id="scenario-verdict" class="verdict" aria-live="polite"></div>
+
+        <h3>五大远程桌面方案核心维度对比</h3>
+        <div tabindex="0" role="region" aria-labelledby="cmp-caption" class="table-wrapper stackable">
+          <table>
+            <caption id="cmp-caption">对比来源：TailRemote 官方 README 与个人实操边界整理</caption>
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>TailRemote</th>
+                <th>RustDesk</th>
+                <th>TeamViewer / AnyDesk</th>
+                <th>Parsec</th>
+                <th>Moonlight + Sunshine</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>免装 Viewer（纯浏览器）</th>
+                <td class="col-hl" data-label="TailRemote">支持（任意浏览器）</td>
+                <td data-label="RustDesk">仅 Pro / 预览版</td>
+                <td data-label="TeamViewer">Web 需云账号</td>
+                <td data-label="Parsec">不支持</td>
+                <td data-label="Moonlight">不支持</td>
+              </tr>
+              <tr>
+                <th>被控端体积</th>
+                <td class="col-hl" data-label="TailRemote">0.50 MB Mac / 0.47 MB Win</td>
+                <td data-label="RustDesk">~20–40 MB</td>
+                <td data-label="TeamViewer">~100–200 MB+</td>
+                <td data-label="Parsec">~25–70 MB</td>
+                <td data-label="Moonlight">~40–100+ MB</td>
+              </tr>
+              <tr>
+                <th>无厂商云 / 无付费墙</th>
+                <td class="col-hl" data-label="TailRemote">是（AGPL-3.0）</td>
+                <td data-label="RustDesk">自建或中继</td>
+                <td data-label="TeamViewer">否（付费/弹窗）</td>
+                <td data-label="Parsec">需账号 / Warp 付费</td>
+                <td data-label="Moonlight">是（LAN/VPN）</td>
+              </tr>
+              <tr>
+                <th>硬件 HEVC 120fps</th>
+                <td class="col-hl" data-label="TailRemote">支持</td>
+                <td data-label="RustDesk">部分支持</td>
+                <td data-label="TeamViewer">否（办公帧率）</td>
+                <td data-label="Parsec">支持</td>
+                <td data-label="Moonlight">支持</td>
+              </tr>
+              <tr>
+                <th>虚拟屏 + 自适应分辨率</th>
+                <td class="col-hl" data-label="TailRemote">原生 / 一键 VDD</td>
+                <td data-label="RustDesk">需手动配置</td>
+                <td data-label="TeamViewer">受限 / 付费</td>
+                <td data-label="Parsec">Warp 付费</td>
+                <td data-label="Moonlight">需手动配置</td>
+              </tr>
+              <tr>
+                <th>Agent CLI + SKILL.md</th>
+                <td class="col-hl" data-label="TailRemote">原生内置</td>
+                <td data-label="RustDesk">无</td>
+                <td data-label="TeamViewer">无</td>
+                <td data-label="Parsec">无</td>
+                <td data-label="Moonlight">无</td>
+              </tr>
+              <tr>
+                <th>HDR / 4:4:4 / 手柄</th>
+                <td class="col-hl" data-label="TailRemote">不支持（4:2:0 SDR）</td>
+                <td data-label="RustDesk">不支持</td>
+                <td data-label="TeamViewer">不支持</td>
+                <td data-label="Parsec">支持（4:4:4 付费）</td>
+                <td data-label="Moonlight">支持</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Benchmarks -->
+    <section role="tabpanel" id="panel-bench" aria-labelledby="tab-bench" hidden="until-found">
+      <div class="panel-inner">
+        <h2>官方 M3 Pro 实测：`TailRTC` vs Google `libwebrtc M158`</h2>
+        <p style="color:var(--muted);font-size:13.5px;">测试环境：Apple M3 Pro（`swift test -c release`），驱动两端发送同一高熵桌面画面至同一黑盒 `libwebrtc M158` 接收端（数值越低越优，已标注客观权衡点）。</p>
+        <div class="bench-list" id="bench-list"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: CLI & Troubleshooting -->
+    <section role="tabpanel" id="panel-ops" aria-labelledby="tab-ops" hidden="until-found">
+      <div class="panel-inner">
+        <h2>常用 CLI 速查（点击一键复制）</h2>
+        <div class="cmd-list" id="cmd-list"></div>
+
+        <h3>首次部署与排障核对清单（自动保存勾选进度）</h3>
+        <div class="check-list" id="check-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="q-fab" id="btn-open-q">+ 记个问题</button>
+
+  <dialog class="q-dialog" id="q-dialog" aria-labelledby="q-dialog-title">
+    <h2 id="q-dialog-title" style="margin:0 0 4px;">记一条离线问题（自动汇总到书架问题本）</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0;">写入 `cb_pm_questions_v1`，回主书架联网后可一键同步进 Obsidian `@AGY` 收件箱。</p>
+    <textarea id="q-text" placeholder="写下你的追问、实测踩坑或对比需求…"></textarea>
+    <div class="q-dialog-actions">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="q-urgent" style="width:16px;height:16px;accent-color:var(--accent);" /> 标记高优
+      </label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btn-cancel-q">取消</button>
+        <button type="button" class="btn-primary" id="btn-save-q">保存到离线问题本</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const THEME_KEY = "cb_pm_theme_v1";
+      const Q_KEY = "cb_pm_questions_v1";
+      const CHECK_KEY = "tailremote_checklist_v1";
+      const metaScheme = document.querySelector('meta[name="color-scheme"]');
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      /* 1. Theme toggle aligned with Modern Web Guidance + shared shelf key */
+      function getSystemScheme() {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      function applyTheme(val) {
+        if (val === "dark" || val === "light") {
+          metaScheme.content = val;
+          document.documentElement.setAttribute("data-theme", val);
+        } else {
+          metaScheme.content = "light dark";
+          document.documentElement.removeAttribute("data-theme");
+        }
+        const resolved = val || getSystemScheme();
+        document.getElementById("btn-theme").textContent = resolved === "dark" ? "☀️ 切浅色" : "🌙 切深色";
+      }
+      let storedTheme = null;
+      try { storedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+      applyTheme(storedTheme);
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const current = storedTheme || getSystemScheme();
+        const target = current === "dark" ? "light" : "dark";
+        if (target === getSystemScheme()) {
+          storedTheme = null;
+          try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+        } else {
+          storedTheme = target;
+          try { localStorage.setItem(THEME_KEY, target); } catch (e) {}
+        }
+        applyTheme(storedTheme);
+      });
+      window.addEventListener("storage", (e) => {
+        if (e.key === THEME_KEY) {
+          storedTheme = e.newValue;
+          applyTheme(storedTheme);
+        }
+      });
+
+      /* 2. Accessible Tabs with hidden="until-found" + beforematch */
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+      function selectTab(targetTab, focusTab = false) {
+        tabs.forEach((t, i) => {
+          const active = t === targetTab;
+          t.setAttribute("aria-selected", String(active));
+          t.tabIndex = active ? 0 : -1;
+          const p = panels[i];
+          if (active) {
+            p.hidden = false;
+            p.tabIndex = 0;
+          } else {
+            p.setAttribute("hidden", "until-found");
+            p.removeAttribute("tabindex");
+          }
+        });
+        targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (focusTab) targetTab.focus();
+      }
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener("click", () => selectTab(tab));
+        tab.addEventListener("keydown", (e) => {
+          let next = null;
+          if (e.key === "ArrowRight") next = tabs[(idx + 1) % tabs.length];
+          else if (e.key === "ArrowLeft") next = tabs[(idx - 1 + tabs.length) % tabs.length];
+          else if (e.key === "Home") next = tabs[0];
+          else if (e.key === "End") next = tabs[tabs.length - 1];
+          if (next) {
+            e.preventDefault();
+            selectTab(next, true);
+          }
+        });
+      });
+      panels.forEach((p, idx) => {
+        p.addEventListener("beforematch", () => selectTab(tabs[idx]));
+      });
+
+      /* 3. Interactive Architecture Node Inspector */
+      const ARCH_INFO = {
+        capture: {
+          title: "1. 系统级采集与硬件编码（纯原生零框架）",
+          body: "直接调用操作系统底层 API：macOS 用 ScreenCaptureKit + VideoToolbox + AudioToolbox + AppKit；Windows 用 DXGI + NVENC/AMF/QuickSync + Win32/Direct2D；Omarchy Linux 用 Hyprland + VA-API + PipeWire。不打包 Electron、Qt、WebView 或 FFmpeg，兼顾超低 CPU 与可选本地锁屏解锁 Helper。"
+        },
+        engine: {
+          title: "2. 自研纯 C11 传输引擎（TailRTC + TailHTTP）",
+          body: "砍掉远程桌面主机用不到的软件编解码（VP8/VP9/AV1）、解码接收、NetEq、AEC3 回声消除与多方 SFU/TURN，仅保留纯 C11 发送管线（~176 KB）+ 精简 Mbed TLS 3.6.4（~325 KB）与 ~520 行 RFC 9112 TailHTTP，实现整包 < 0.50 MB 且显著压低尾延迟。"
+        },
+        network: {
+          title: "3. 私有加密直连网络（零第三方中继）",
+          body: "默认运行在 Tailscale 模式：Tailscale Serve HTTPS（tcp:7443）承载页面与信令，P2P WebRTC DTLS/SRTP（udp:*）承载媒体，且 C 引擎强制限制对端必须属于 Tailscale 网段（100.64.0.0/10 / fd7a:115c:a1e0::/48）。也支持切到 LAN / VPN 模式（Headscale / ZeroTier / NetBird），带访问令牌与按 IP 限流。"
+        },
+        viewer: {
+          title: "4. 任意现代浏览器主控端（免装 Viewer App）",
+          body: "桌面、iPad、手机直接打开 HTTPS 链接或扫码即连，利用浏览器原生 WebRTC 硬解最高 120fps HEVC。内置移动端本地平滑光标、单手按住滑动拖拽、OS 感知修饰键条（⌘ ⌃ ⌥ ⇧）、Maxxing / Data Saver 档位切换与拖拽传文件。"
+        }
+      };
+      const archNodes = Array.from(document.querySelectorAll(".arch-node"));
+      const archDetail = document.getElementById("arch-detail");
+      function showArch(key) {
+        archNodes.forEach((n) => n.setAttribute("data-active", String(n.dataset.node === key)));
+        const info = ARCH_INFO[key];
+        archDetail.innerHTML = "<strong>" + info.title + "</strong><div style='margin-top:4px;'>" + info.body + "</div>";
+      }
+      archNodes.forEach((n) => {
+        n.addEventListener("click", () => showArch(n.dataset.node));
+        n.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showArch(n.dataset.node); }
+        });
+      });
+      showArch("capture");
+
+      /* 4. Interactive Scenario Picker */
+      const SCENES = {
+        ipad: {
+          pick: "首选 TailRemote（Tailscale 模式）",
+          cls: "badge-ok",
+          why: "iPad / 手机只需装 Tailscale，浏览器扫码直连零 Viewer App；原生支持触控光标、⌘⌃⌥⇧ 修饰键条、Data Saver 省流量档位与拖拽传文件。",
+          tip: "搭配 tailremote display add 创建适配 iPad 比例的 2x HiDPI 虚拟屏，清晰度与操作面积最佳。"
+        },
+        headless: {
+          pick: "首选 TailRemote（含虚拟屏 + 锁屏 Helper）",
+          cls: "badge-ok",
+          why: "macOS 原生创建 HiDPI 虚拟屏、Windows 一键签名 VDD、Omarchy 支持 --headless；搭配本地 SMAppService / Windows Service 辅助进程可远程解锁锁屏与处理 UAC。",
+          tip: "支持 tailremote wake <peer|mac> 通过局域网或在线 Tailnet 节点中继唤醒休眠机器。"
+        },
+        help: {
+          pick: "保留 Tailscale + RustDesk（不选 TailRemote）",
+          cls: "badge-warn",
+          why: "TailRemote 要求双方在同一 Tailnet 或局域网/VPN，不适合临时给非技术朋友发个连接码远程协助。",
+          tip: "RustDesk 支持连接码快速接入且覆盖更多通用 Linux 发行版，与 TailRemote 形成完美互补。"
+        },
+        color: {
+          pick: "选择 Moonlight + Sunshine 或 Parsec",
+          cls: "badge-accent",
+          why: "TailRemote 专注 4:2:0 SDR 桌面办公/研发，不支持 HDR、4:4:4 无损色度采样或游戏手柄串流。",
+          tip: "日常写代码/运维用 TailRemote，高色准校色或 3A 游戏串流切 Moonlight。"
+        }
+      };
+      const sceneBtns = Array.from(document.querySelectorAll(".scenario-btn"));
+      const verdictEl = document.getElementById("scenario-verdict");
+      function showScene(key) {
+        sceneBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scene === key)));
+        const s = SCENES[key];
+        verdictEl.innerHTML =
+          '<div class="verdict-head"><span class="badge ' + s.cls + '">' + s.pick + '</span></div>' +
+          '<p style="margin-bottom:6px;">' + s.why + '</p>' +
+          '<div style="font-size:13px;color:var(--muted);">💡 实操建议：' + s.tip + '</div>';
+      }
+      sceneBtns.forEach((b) => b.addEventListener("click", () => showScene(b.dataset.scene)));
+      showScene("ipad");
+
+      /* 5. Benchmark Bars */
+      const BENCHES = [
+        {
+          title: "1440p60 HEVC 洁净局域网（full p99 延迟，越低越好）",
+          delta: "-85% · 0 丢帧",
+          aLabel: "TailRTC", aVal: "17.2 ms", aPct: 15.2,
+          bLabel: "libwebrtc M158", bVal: "113.0 ms", bPct: 100,
+          note: "180 帧测试：TailRTC 60.0 fps 零丢帧（CPU 27.4%）；libwebrtc 11 帧丢帧（CPU 29.0%）。"
+        },
+        {
+          title: "1440p60 带宽阶跃 20→4→15 Mbps（拥塞 p95 延迟，越低越好）",
+          delta: "-90% p95 · -75% 丢包",
+          aLabel: "TailRTC", aVal: "96.3 ms", aPct: 10.1,
+          bLabel: "libwebrtc M158", bVal: "957.0 ms", bPct: 100,
+          note: "队列丢包：TailRTC 267 vs libwebrtc 1,055；吞吐恢复 9.5 / 2.0 / 12.4 Mbps vs 2.3 / 0.6 / 0.2 Mbps。"
+        },
+        {
+          title: "4K60 HEVC 洁净局域网（full p99 延迟 & CPU）",
+          delta: "-73% p99 · -50% CPU",
+          aLabel: "TailRTC", aVal: "40.4 ms", aPct: 27,
+          bLabel: "libwebrtc M158", bVal: "149.9 ms", bPct: 100,
+          note: "CPU 20.6% vs 41.0%；客观注记：4K60 场景下 TailRTC 实测 42.0 fps，低于 libwebrtc 的 60.2 fps。"
+        },
+        {
+          title: "原生安装包体积对比（越小越好）",
+          delta: "-96% 体积",
+          aLabel: "TailRemote", aVal: "0.50 MB", aPct: 4.2,
+          bLabel: "stock WebRTC", bVal: "~12 MB", bPct: 100,
+          note: "TailHTTP（~520 行）另带来 macOS 分块上传 4.25x 提速 / -97% 峰值内存，Win 并发 API 6.46x 提速。"
+        }
+      ];
+      document.getElementById("bench-list").innerHTML = BENCHES.map((b) => `
+        <div class="bench-card">
+          <div class="bench-title">
+            <span>${b.title}</span>
+            <span class="badge badge-ok">${b.delta}</span>
+          </div>
+          <div class="bar-row">
+            <strong>${b.aLabel}</strong>
+            <div class="bar-track"><div class="bar-fill bar-a" style="width:${b.aPct}%"></div></div>
+            <span style="text-align:right;font-weight:700;color:var(--accent);">${b.aVal}</span>
+          </div>
+          <div class="bar-row">
+            <span style="color:var(--muted);">${b.bLabel}</span>
+            <div class="bar-track"><div class="bar-fill bar-b" style="width:${b.bPct}%"></div></div>
+            <span style="text-align:right;color:var(--muted);">${b.bVal}</span>
+          </div>
+          <div class="bench-note">${b.note}</div>
+        </div>
+      `).join("");
+
+      /* 6. CLI Commands with Click-to-Copy */
+      const CMDS = [
+        { cmd: "tailremote start", desc: "后台启动主机并输出 HTTPS 访问地址（Omarchy 用 tailremote up）" },
+        { cmd: "tailremote status", desc: "一键诊断核心状态：URL、显示器、权限、活跃会话、ICE 与编码器" },
+        { cmd: "tailremote display add --width 1920 --height 1080 --hidpi", desc: "macOS 创建 2x HiDPI 虚拟显示器（适配 iPad / 合盖运行）" },
+        { cmd: "tailremote wake <peer|mac>", desc: "局域网或经在线 Tailnet 节点中继唤醒休眠机器" },
+        { cmd: "tailremote direct on", desc: "无 Tailscale 时启用局域网 / 自定义 VPN 直连模式（自动带访问令牌）" },
+        { cmd: "tailremote stop", desc: "停止后台远程主机" }
+      ];
+      const cmdList = document.getElementById("cmd-list");
+      cmdList.innerHTML = CMDS.map((c, idx) => `
+        <div class="cmd-row">
+          <div>
+            <div class="cmd-code">${c.cmd.replace(/</g, "&lt;")}</div>
+            <div class="cmd-desc">${c.desc}</div>
+          </div>
+          <button type="button" data-copy="${idx}">复制</button>
+        </div>
+      `).join("");
+      cmdList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-copy]");
+        if (!btn) return;
+        const text = CMDS[Number(btn.dataset.copy)].cmd;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => toast("已复制命令")).catch(() => toast("请手动长按复制"));
+        } else {
+          toast("请手动长按复制");
+        }
+      });
+
+      /* 7. Persistent Checklist */
+      const CHECKS = [
+        "1. 确认平台前提：macOS 13.0+ Apple Silicon（arm64）或 Windows 10/11 x64 / Omarchy Hyprland",
+        "2. 校验安装包完整性：核对官方 SHA256SUMS.txt 与 Apple 公证签名 / Windows EV 签名",
+        "3. macOS 授予两项系统权限：屏幕录制（Screen Recording）与辅助功能（Accessibility）",
+        "4. Tailscale 控制台开启 HTTPS Certificates；严格 ACL 时放行 tcp:7443 + udp:* 防 ICE 卡 checking",
+        "5. 代理 / TUN 冲突排查：代理规则放行 Tailscale 网段（100.64.0.0/10、fd7a:115c:a1e0::/48、UDP 41641）防绕路 DERP 中继"
+      ];
+      let doneMap = {};
+      try { doneMap = JSON.parse(localStorage.getItem(CHECK_KEY) || "{}"); } catch (e) {}
+      const checkList = document.getElementById("check-list");
+      function renderChecks() {
+        checkList.innerHTML = CHECKS.map((txt, i) => `
+          <label class="check-item ${doneMap[i] ? "done" : ""}">
+            <input type="checkbox" data-idx="${i}" ${doneMap[i] ? "checked" : ""} />
+            <span>${txt}</span>
+          </label>
+        `).join("");
+      }
+      checkList.addEventListener("change", (e) => {
+        if (!e.target.matches("input[data-idx]")) return;
+        doneMap[e.target.dataset.idx] = e.target.checked;
+        try { localStorage.setItem(CHECK_KEY, JSON.stringify(doneMap)); } catch (err) {}
+        renderChecks();
+      });
+      renderChecks();
+
+      /* 8. Offline Question Capture (shared cb_pm_questions_v1) */
+      const dlg = document.getElementById("q-dialog");
+      const qText = document.getElementById("q-text");
+      const qUrgent = document.getElementById("q-urgent");
+      document.getElementById("btn-open-q").addEventListener("click", () => {
+        qText.value = "";
+        qUrgent.checked = false;
+        dlg.showModal();
+        qText.focus();
+      });
+      document.getElementById("btn-cancel-q").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      document.getElementById("btn-save-q").addEventListener("click", () => {
+        const text = qText.value.trim();
+        if (!text) { toast("请先输入问题内容"); return; }
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(Q_KEY) || "[]"); } catch (e) {}
+        const activeTab = document.querySelector('[role="tab"][aria-selected="true"]');
+        list.unshift({
+          id: "q-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          module: "TailRemote 远程桌面",
+          ctx: activeTab ? activeTab.textContent.trim() : "全景解析",
+          text,
+          urgent: qUrgent.checked,
+          time: new Date().toLocaleString("zh-CN"),
+          synced: false
+        });
+        try {
+          localStorage.setItem(Q_KEY, JSON.stringify(list));
+          dlg.close();
+          toast("已存入离线问题本（共 " + list.length + " 条）");
+        } catch (e) {
+          toast("保存失败：浏览器禁用了本地存储");
+        }
+      });
+    })();
+  </script>
+
+<!-- AGY Bookshelf Floating Bar (for iOS Standalone Web App) -->
+<div id="agy-shelf-back" style="position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;gap:6px;font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;">
+  <a href="../../index.html" style="display:inline-flex;align-items:center;gap:4px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,0.88);color:#f8fafc;border:1px solid rgba(148,163,184,0.35);text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">← 书架</a>
+  <button id="agy-mini-btn" type="button" style="display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:999px;background:rgba(37,99,235,0.92);color:#ffffff;border:1px solid rgba(147,197,253,0.45);font:600 13px/1 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.32);">📝 记@AGY<span id="agy-mini-cnt" style="font-size:11px;opacity:.9;"></span></button>
+  <div id="agy-mini-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.58);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 32px rgba(0,0,0,.45);" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;">
+        <span>📝 点选生成 @AGY（同步至书架与 Obsidian）</span>
+        <button id="agy-mini-close" type="button" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:4px 9px;cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">来源：TailRemote：0.5 MB 原生低延迟远程桌面全景解析</div>
+      <div style="font-size:11px;color:#94a3b8;">1. 点选意图（免打字）：</div>
+      <div id="agy-mini-kinds" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="font-size:11px;color:#94a3b8;">2. 希望 AGY 输出（可多选）：</div>
+      <div id="agy-mini-acts" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:#94a3b8;">3. 补充说明或链接（可选）：</span>
+        <button id="agy-mini-paste" type="button" style="background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;">📋 读剪贴板</button>
+      </div>
+      <textarea id="agy-mini-text" rows="3" placeholder="可选：也可不打字，直接点上方标签后按「存入」…" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font:inherit;resize:vertical;"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#fbbf24;display:inline-flex;align-items:center;gap:4px;"><input id="agy-mini-urgent" type="checkbox" /> 急问/待决策</label>
+        <button id="agy-mini-save" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">✓ 点选存入问题本</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (()=>{
+    const K="cb_pm_questions_v1", mod="TailRemote：0.5 MB 原生低延迟远程桌面全景解析";
+    const KINDS=["❓ 没看懂/追问","⚖️ 做决策对比","🔗 关联延伸","✅ 转执行清单","⚠️ 发现疑点"];
+    const ACTS=["画流程图/架构图","列对比矩阵","给D1/D2建议","补真实案例","转成SOP检查表"];
+    let curKind=KINDS[0], curActs=new Set(["给D1/D2建议"]);
+    const cntEl=document.getElementById("agy-mini-cnt"), modal=document.getElementById("agy-mini-modal");
+    const txt=document.getElementById("agy-mini-text"), urg=document.getElementById("agy-mini-urgent");
+    function mkChips(boxId, list, isMulti){
+      const box=document.getElementById(boxId);
+      const draw=()=>{
+        box.innerHTML="";
+        list.forEach(lbl=>{
+          const b=document.createElement("button"); b.type="button"; b.textContent=lbl;
+          const on=isMulti?curActs.has(lbl):curKind===lbl;
+          b.style.cssText=`padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ${on?"#3b82f6":"#334155"};background:${on?"#2563eb":"#1e293b"};color:${on?"#fff":"#cbd5e1"};`;
+          b.onclick=()=>{if(isMulti){curActs.has(lbl)?curActs.delete(lbl):curActs.add(lbl);}else{curKind=lbl;} draw();};
+          box.appendChild(b);
+        });
+      };
+      draw();
+    }
+    mkChips("agy-mini-kinds", KINDS, false);
+    mkChips("agy-mini-acts", ACTS, true);
+    function load(){try{return JSON.parse(localStorage.getItem(K)||"[]");}catch(e){return [];}}
+    function upd(){const n=load().filter(x=>!x.synced).length; cntEl.textContent=n?(" ("+n+")"):"";}
+    document.getElementById("agy-mini-btn").onclick=()=>{modal.style.display="flex";};
+    document.getElementById("agy-mini-close").onclick=()=>{modal.style.display="none";};
+    modal.onclick=()=>{modal.style.display="none";};
+    document.getElementById("agy-mini-paste").onclick=async()=>{
+      try{const s=await navigator.clipboard.readText(); if(s){txt.value=(txt.value?txt.value+"\n":"")+s;}}catch(e){}
+    };
+    document.getElementById("agy-mini-save").onclick=()=>{
+      const sel=(window.getSelection&&String(window.getSelection()).trim().slice(0,80))||"";
+      const note=txt.value.trim();
+      const acts=[...curActs].join(" + ");
+      const t=[`[${curKind}]`, acts?`期望输出：${acts}`:"", note||(sel?`针对高亮片段「${sel}」处理`:"请按当前页面上下文展开梳理")].filter(Boolean).join(" | ");
+      const d=new Date(), p=n=>String(n).padStart(2,"0");
+      const now=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      const list=load();
+      list.unshift({id:String(Date.now())+Math.random().toString(16).slice(2,6),module:mod,ctx:sel,text:t,urgent:urg.checked,time:now,synced:false});
+      try{localStorage.setItem(K,JSON.stringify(list));}catch(e){}
+      txt.value=""; urg.checked=false; modal.style.display="none"; upd();
+    };
+    upd();
+  })();
+  </script>
+</div>
+
+</body>
+</html>
